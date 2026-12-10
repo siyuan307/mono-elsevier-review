@@ -901,7 +901,8 @@ def write_docx_from_markdown(path: Path, text: str) -> None:
             continue
         numbered = re.match(r"^\s*(\d+)\.\s+(.*)$", stripped)
         if numbered:
-            document.add_paragraph(f"{numbered.group(1)}. {re.sub(r'\*\*(.*?)\*\*', r'\1', numbered.group(2))}", style="List Number")
+            numbered_text = re.sub(r"\*\*(.*?)\*\*", r"\1", numbered.group(2))
+            document.add_paragraph(f"{numbered.group(1)}. {numbered_text}", style="List Number")
             continue
         document.add_paragraph(re.sub(r"\*\*(.*?)\*\*", r"\1", stripped))
     document.save(str(path))

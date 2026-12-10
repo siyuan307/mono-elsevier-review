@@ -22,9 +22,12 @@ try:
 except Exception:  # pragma: no cover - optional
     docx = None
 try:
-    import fitz  # PyMuPDF, optional but preferred for PDF layout blocks
+    import pymupdf as fitz  # PyMuPDF 1.24+; avoids the legacy fitz deprecation warning on import
 except Exception:  # pragma: no cover - optional
-    fitz = None
+    try:
+        import fitz  # older PyMuPDF
+    except Exception:  # pragma: no cover - optional
+        fitz = None
 
 LATIN = re.compile(r"[A-Za-z0-9]+(?:[-'’][A-Za-z0-9]+)*")
 CJK = re.compile(r"[\u3400-\u9fff]")
