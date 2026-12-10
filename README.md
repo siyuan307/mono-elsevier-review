@@ -4,6 +4,11 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 
+[![English](https://img.shields.io/badge/Language-English-blue.svg)](README.md)
+[![简体中文](https://img.shields.io/badge/Language-简体中文-red.svg)](README.zh-CN.md)
+
+**English** | [简体中文](README.zh-CN.md)
+
 A journal-agnostic **Elsevier desk-screening + external-review simulation skill** for Qoder / Claude Code-style agents. It turns a manuscript into a simulated editorial pipeline: journal resolution → desk screening → reviewer assignment → isolated reviewer agents → issue-level aggregation → bilingual decision email.
 
 > 中文简介：这是一个用于 **Elsevier 期刊审稿全流程模拟** 的 skill。它不是某一个期刊的专用工具，而是按目标期刊的官方 Guide 与影响因子动态配置；所有审稿人都是同领域、同水平的独立子代理。
@@ -103,7 +108,8 @@ The skill will first ask for the target journal. It then asks whether to enable 
 
 ```text
 SKILL.md                          Main skill instructions and stage definitions
-README.md                         This file
+README.md                         English README (this file)
+README.zh-CN.md                   Chinese README with the same structure and content
 AUTHORS.md                        Author names, emails and GitHub handles
 CITATION.cff                      Citation metadata (GitHub “Cite this repository”)
 LICENSE                           MIT license
