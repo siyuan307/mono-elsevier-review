@@ -1,0 +1,160 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Reviewer output",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "reviewer_id",
+    "journal",
+    "manuscript_version",
+    "reviewer_level",
+    "summary",
+    "central_claims",
+    "significance_novelty",
+    "strengths",
+    "issues",
+    "questions",
+    "acceptance_case",
+    "rejection_case",
+    "recommendation",
+    "recommendation_rationale",
+    "confidence",
+    "confidential_to_editor",
+    "self_check"
+  ],
+  "properties": {
+    "schema_version": {"type": "string"},
+    "reviewer_id": {"type": "string"},
+    "journal": {"type": "string"},
+    "manuscript_version": {"type": "string"},
+    "reviewer_level": {"type": "string", "enum": ["L1", "L2", "L3", "L4", "L5"]},
+    "summary": {"type": "string"},
+    "central_claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "claim", "support", "evidence"],
+        "properties": {
+          "id": {"type": "string"},
+          "claim": {"type": "string"},
+          "support": {
+            "type": "string",
+            "enum": ["supported", "partial", "unsupported", "unverifiable"]
+          },
+          "evidence": {"type": "string"},
+          "notes": {"type": "string"}
+        }
+      }
+    },
+    "significance_novelty": {"type": "string"},
+    "strengths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim", "evidence"],
+        "properties": {
+          "claim": {"type": "string"},
+          "evidence": {"type": "string"}
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "dimension",
+          "severity",
+          "claim",
+          "location",
+          "evidence",
+          "requested_action",
+          "confidence",
+          "decision_critical"
+        ],
+        "properties": {
+          "id": {"type": "string"},
+          "type": {
+            "type": "string",
+            "enum": [
+              "incorrect_result",
+              "proof_gap",
+              "missing_specification",
+              "unclear_exposition",
+              "inapplicable",
+              "unconfirmed_suspicion",
+              "style"
+            ]
+          },
+          "dimension": {
+            "type": "string",
+            "enum": [
+              "novelty",
+              "method",
+              "statistics",
+              "reproducibility",
+              "clarity",
+              "significance",
+              "ethics",
+              "scope",
+              "other"
+            ]
+          },
+          "severity": {"type": "string", "enum": ["fatal", "major", "minor"]},
+          "claim": {"type": "string"},
+          "location": {
+            "type": "object",
+            "minProperties": 1,
+            "properties": {
+              "section": {"type": "string"},
+              "page": {"type": ["integer", "string"]},
+              "figure": {"type": "string"},
+              "table": {"type": "string"},
+              "equation": {"type": "string"},
+              "quote": {"type": "string"}
+            }
+          },
+          "context": {"type": "string"},
+          "evidence": {"type": "string"},
+          "affected_claims": {"type": "array", "items": {"type": "string"}},
+          "requested_action": {"type": "string"},
+          "confidence": {"type": "integer", "minimum": 1, "maximum": 5},
+          "decision_critical": {"type": "boolean"}
+        }
+      }
+    },
+    "questions": {"type": "array", "items": {"type": "string"}},
+    "acceptance_case": {"type": "array", "items": {"type": "string"}},
+    "rejection_case": {"type": "array", "items": {"type": "string"}},
+    "missing_or_unverifiable": {"type": "array", "items": {"type": "string"}},
+    "reproducibility_notes": {"type": "string"},
+    "ethics_scope_notes": {"type": "string"},
+    "recommendation": {
+      "type": "string",
+      "enum": ["Accept", "Minor Revision", "Major Revision", "Reject and Resubmit", "Reject"]
+    },
+    "recommendation_rationale": {"type": "string"},
+    "confidence": {"type": "integer", "minimum": 1, "maximum": 5},
+    "confidential_to_editor": {"type": "string"},
+    "what_would_change_my_mind": {"type": "string"},
+    "self_check": {
+      "type": "object",
+      "required": [
+        "all_major_issues_located",
+        "all_central_claims_assessed",
+        "acceptance_and_rejection_cases_included",
+        "no_unverified_citations_claimed",
+        "no_other_reviews_seen"
+      ],
+      "properties": {
+        "all_major_issues_located": {"type": "boolean"},
+        "all_central_claims_assessed": {"type": "boolean"},
+        "acceptance_and_rejection_cases_included": {"type": "boolean"},
+        "no_unverified_citations_claimed": {"type": "boolean"},
+        "no_other_reviews_seen": {"type": "boolean"}
+      }
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "manuscript_id": "SIM-2026-0001",
+  "title": "Robust Multimodal Image Fusion in Complex Scenes",
+  "journal": "JOURNAL_PLACEHOLDER",
+  "author_name": "Siyuan Zhao",
+  "decision": "desk_reject",
+  "primary_reason": "novelty",
+  "secondary_reasons": ["scope", "format"],
+  "journal_scope_focus": "infrared physics, devices and instrumentation",
+  "journal_scope_focus_zh": "红外物理、器件与仪器",
+  "scope_recent_search": {
+    "window": "2025-12-10..2026-12-10",
+    "keywords": ["infrared-visible image fusion", "state space model"],
+    "matches": [],
+    "verdict": "no_similar_article"
+  },
+  "reasons": [
+    {
+      "code": "novelty",
+      "role": "primary",
+      "evidence": "The closest prior work already combines infrared-visible fusion with a state-space backbone; the manuscript changes the backbone but does not introduce a new problem setting or evaluation criterion.",
+      "where": "Abstract; Section 1; Section 3",
+      "source": "Prior work DOI 10.0000/example.2024, 2024",
+      "confidence": "high",
+      "finding_zh": "稿件与近两年的直接前作相比，主要是把已有融合网络的主干替换为 Mamba，缺少新的问题定义、约束或评测维度，因此属于增量扩展，而不是足够新的贡献。",
+      "fixes_zh": [
+        "补充与最近 2–3 年直接前作的逐点对比表，明确本文在问题、方法、评测上的增量。",
+        "如果增量仍然有限，考虑增加复杂场景下的新约束、新数据集或新的评测维度，而不是只替换主干。"
+      ],
+      "short_reason_en": "the contribution is an incremental extension of recent fusion networks",
+      "short_reason_zh": "贡献相对近期融合网络只是增量扩展"
+    },
+    {
+      "code": "scope",
+      "role": "secondary",
+      "evidence": "The manuscript is primarily a computer-vision fusion method; only the application domain is infrared.",
+      "where": "Section 1; Section 5",
+      "source": "Aims & Scope, accessed 2026-12-09",
+      "confidence": "medium",
+      "finding_zh": "稿件的核心贡献是通用的红外-可见光融合网络，红外只作为应用场景出现；与期刊以红外物理、器件和仪器为主的 scope 存在偏差。",
+      "fixes_zh": [
+        "如果保留当前方法，改投更偏图像融合/计算机视觉的期刊。",
+        "如果坚持投本刊，需要把红外物理、器件或仪器层面的贡献写成核心，而不是仅作为应用背景。"
+      ],
+      "scope_focus_en": "infrared physics, devices and instrumentation",
+      "scope_focus_zh": "红外物理、器件与仪器",
+      "short_reason_en": "the core contribution is a generic vision method rather than infrared physics or instrumentation",
+      "short_reason_zh": "核心贡献是通用视觉方法，而不是红外物理或仪器"
+    },
+    {
+      "code": "format",
+      "role": "secondary",
+      "evidence": "Preflight found missing data-availability and competing-interest statements; highlights were not provided.",
+      "where": "Preflight report",
+      "source": "Guide for Authors",
+      "confidence": "high",
+      "finding_zh": "技术预检发现缺少数据可用性与利益冲突声明，且未提供 highlights；这些是可修复问题，不作为桌拒主因，但需要在重投前处理。",
+      "fixes_zh": [
+        "补齐 data availability、competing interests、funding 等声明。",
+        "按期刊要求提供 3–5 条 highlights。"
+      ]
+    }
+  ],
+  "preflight_summary": "技术预检发现 2 处声明缺失、highlights 未提供；未发现引用编号或图表编号错误。",
+  "scope_conclusion": "adjacent",
+  "scope_summary": "稿件主题与红外相关，但核心方法是通用视觉融合网络；期刊 scope 更偏红外物理、器件与仪器。",
+  "academic_summary": "Novelty 相对近两年前作不足；研究本身较完整，但贡献主要是主干替换，复杂场景评测也缺少新维度。",
+  "resubmission_advice_zh": "优先考虑图像融合/计算机视觉方向的期刊；若坚持本刊，需要把红外物理或仪器层面的贡献提升为核心，并补充与最近前作的逐点对比。",
+  "uncertainties_zh": ["编辑部对“红外应用”与“红外物理/仪器”的边界可能有不同判断，建议投前邮件询问 scope。"]
+}

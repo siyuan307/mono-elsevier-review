@@ -1,0 +1,23 @@
+{
+  "journal": "JOURNAL_PLACEHOLDER",
+  "review_model": "double-blind",
+  "required_statements": ["data_availability"],
+  "limits": {
+    "abstract_words_max": 50,
+    "title_chars_max": 30,
+    "keywords_min": 4,
+    "keywords_max": 5,
+    "pages_max": 1,
+    "references_max": 1,
+    "highlights_min": 3,
+    "highlights_max": 5,
+    "highlights_chars_max": 85
+  },
+  "structured_abstract": true,
+  "required_sections": ["Limitations"],
+  "highlights_required": true,
+  "reference_style": "APA 7",
+  "figure_requirements": "300 dpi, editable source",
+  "supplementary_policy": "allowed",
+  "cover_letter_required": true
+}

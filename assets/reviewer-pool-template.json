@@ -1,0 +1,22 @@
+{
+  "journal": "<journal full name>",
+  "impact_factor": null,
+  "impact_factor_status": "unverified",
+  "top_if_threshold": 8.0,
+  "is_top_tier": false,
+  "reviewer_level": "L3",
+  "level_expectation": "<copy the L3 expectation from reviewer-pool.md>",
+  "reviewer_count": 3,
+  "reviewer_count_basis": "non-top: minimum 3; top-tier: at least 5; Guide minimum not verified",
+  "reviewers": [
+    {
+      "reviewer_id": "R1",
+      "broad_field": "<same broad field>",
+      "level": "L3",
+      "seniority": "experienced",
+      "review_experience": "experienced",
+      "subfield_familiarity": [],
+      "conflict_of_interest": "none"
+    }
+  ]
+}

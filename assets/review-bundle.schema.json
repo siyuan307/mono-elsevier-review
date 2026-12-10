@@ -1,0 +1,73 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Bilingual review decision bundle",
+  "type": "object",
+  "required": [
+    "manuscript_id",
+    "title",
+    "journal",
+    "decision",
+    "editor_summary",
+    "reviewers"
+  ],
+  "properties": {
+    "manuscript_id": {"type": "string"},
+    "title": {"type": "string"},
+    "title_zh": {"type": "string"},
+    "journal": {"type": "string"},
+    "author_name": {"type": "string"},
+    "decision": {
+      "type": "string",
+      "description": "Default set: Accept (rare), Minor Revision, Major Revision, Reject. Reject and Resubmit is optional for journals that explicitly use it.",
+      "enum": ["Accept", "Minor Revision", "Major Revision", "Reject and Resubmit", "Reject"]
+    },
+    "editor_summary": {"$ref": "#/definitions/bilingual"},
+    "editor_signature": {"$ref": "#/definitions/bilingualNullable"},
+    "reviewers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["reviewer_id", "comments"],
+        "properties": {
+          "reviewer_id": {"type": "string"},
+          "record_number": {"type": ["integer", "string"]},
+          "summary": {"$ref": "#/definitions/bilingualNullable"},
+          "comments": {
+            "type": "array",
+            "minItems": 1,
+            "items": {"$ref": "#/definitions/bilingual"}
+          },
+          "additional_notes": {
+            "type": "array",
+            "items": {"$ref": "#/definitions/bilingual"}
+          },
+          "recommendation": {
+            "type": "string",
+            "enum": ["Accept", "Minor Revision", "Major Revision", "Reject and Resubmit", "Reject"]
+          },
+          "confidence": {"type": "integer", "minimum": 1, "maximum": 5}
+        }
+      }
+    },
+    "associate_editor_metareview": {"$ref": "#/definitions/bilingualNullable"},
+    "include_login_note": {"type": "boolean", "default": true},
+    "include_anti_fraud_note": {"type": "boolean", "default": true}
+  },
+  "definitions": {
+    "bilingual": {
+      "type": "object",
+      "required": ["en", "zh"],
+      "properties": {
+        "en": {"type": "string", "minLength": 1},
+        "zh": {"type": "string", "minLength": 1}
+      }
+    },
+    "bilingualNullable": {
+      "oneOf": [
+        {"$ref": "#/definitions/bilingual"},
+        {"type": "null"}
+      ]
+    }
+  }
+}

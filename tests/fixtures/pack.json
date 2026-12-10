@@ -1,0 +1,9 @@
+{
+  "journal": "JOURNAL_PLACEHOLDER",
+  "required_statements": ["data_availability", "conflict_of_interest"],
+  "review_model": "double-blind",
+  "limits": {
+    "abstract_words_max": 30,
+    "references_max": 1
+  }
+}

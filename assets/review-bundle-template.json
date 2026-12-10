@@ -1,0 +1,60 @@
+{
+  "manuscript_id": "<SIM-YYYY-XXXX>",
+  "title": "<manuscript title>",
+  "title_zh": "<中文标题（可选；中文输出优先）>",
+  "journal": "<journal full name>",
+  "author_name": "<corresponding author>",
+  "decision": "Major Revision",
+  "editor_summary": {
+    "en": "<2-4 sentence editorial assessment; no reviewer content is rewritten here>",
+    "zh": "<与英文完全对应的中文编辑总评>"
+  },
+  "editor_signature": {
+    "en": "Handling Editor (simulated)\n<journal full name>",
+    "zh": "处理编辑（模拟）\n<期刊全名>"
+  },
+  "reviewers": [
+    {
+      "reviewer_id": "R1",
+      "record_number": 1,
+      "summary": {
+        "en": "<optional reviewer summary>",
+        "zh": "<对应中文摘要>"
+      },
+      "comments": [
+        {
+          "en": "<comment 1, without a leading number>",
+          "zh": "<comment 1 的完整中文>"
+        },
+        {
+          "en": "<comment 2, without a leading number>",
+          "zh": "<comment 2 的完整中文>"
+        }
+      ],
+      "additional_notes": [
+        {
+          "en": "<minor comment kept out of the main decision email>",
+          "zh": "<对应中文；放入 reviewerN_additional_notes>"
+        }
+      ],
+      "recommendation": "Major Revision",
+      "confidence": 4
+    },
+    {
+      "reviewer_id": "R2",
+      "record_number": 2,
+      "summary": null,
+      "comments": [
+        {
+          "en": "<comment 1, without a leading number>",
+          "zh": "<comment 1 的完整中文>"
+        }
+      ],
+      "recommendation": "Minor Revision",
+      "confidence": 3
+    }
+  ],
+  "associate_editor_metareview": null,
+  "include_login_note": true,
+  "include_anti_fraud_note": true
+}

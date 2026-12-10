@@ -1,0 +1,17 @@
+{
+  "manuscript_id": "SIM-2026-0003",
+  "title": "A Study with Missing Declarations",
+  "journal": "JOURNAL_PLACEHOLDER",
+  "author_name": "Siyuan Zhao",
+  "decision": "return_to_author",
+  "return_reason_en": "complete the required declarations and provide the missing highlights",
+  "return_reason_zh": "补齐所需声明并提供缺失的 highlights",
+  "required_fixes_en": [
+    "Add data-availability, competing-interest and funding statements.",
+    "Provide 3–5 highlights of no more than 85 characters each."
+  ],
+  "required_fixes_zh": [
+    "补充 data availability、competing interests 和 funding 声明。",
+    "提供 3–5 条 highlights，每条不超过 85 个字符。"
+  ]
+}

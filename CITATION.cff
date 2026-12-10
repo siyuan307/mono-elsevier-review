@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this skill, please cite it as below."
+title: "mono-elsevier-review: Elsevier desk-screening and external-review simulation skill"
+abstract: "A journal-agnostic Elsevier desk-screening and external-review simulation skill for Qoder / Claude Code-style agents. It covers desk screening, homogeneous reviewer assignment, isolated reviewer subagents, issue-level aggregation, and bilingual decision emails."
+authors:
+  - family-names: "Zhao"
+    given-names: "Siyuan"
+    email: "1744929915@QQ.com"
+  - family-names: "Li"
+    given-names: "Haiming"
+    email: "lihaiminglanlan@outlook.com"
+version: "1.0.0"
+date-released: "2026-12-10"
+license: MIT
+repository-code: "https://github.com/siyuan307/mono-elsevier-review"
+keywords:
+  - Elsevier
+  - peer review
+  - desk screening
+  - academic publishing
+  - simulation

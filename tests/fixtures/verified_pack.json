@@ -1,0 +1,19 @@
+{
+  "journal": "JOURNAL_PLACEHOLDER",
+  "issn": "0000-0000",
+  "publisher": "Elsevier",
+  "guide_status": "verified",
+  "review_model": "single-blind",
+  "required_statements": ["conflict_of_interest", "funding", "ai_use_disclosure", "author_contributions"],
+  "limits": {
+    "abstract_words_max": 250,
+    "keywords_min": 1,
+    "keywords_max": 7,
+    "highlights_min": 3,
+    "highlights_max": 5,
+    "highlights_chars_max": 85
+  },
+  "reference_style": "numeric square brackets; consistent at submission",
+  "figure_requirements": "photos >=300 dpi; line art >=1000 dpi",
+  "notes": "Synthetic verified pack for tests only; no real journal."
+}

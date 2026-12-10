@@ -1,0 +1,75 @@
+{
+  "manuscript_id": "SIM-2026-9001",
+  "title": "A Dual-Stream State Space Network for Multimodal Image Fusion",
+  "journal": "JOURNAL_PLACEHOLDER",
+  "author_name": "Mock Author",
+  "decision": "desk_reject",
+  "primary_reason": "novelty",
+  "secondary_reasons": ["format"],
+  "journal_scope_focus": "the journal's stated scope focus",
+  "journal_scope_focus_zh": "期刊公开的收稿范围",
+  "scope_recent_search": {
+    "window": "2025-12-10..2026-12-10",
+    "keywords": ["image fusion", "infrared-visible image fusion", "state space model"],
+    "matches": [
+      {
+        "title": "SIMILAR ARTICLE 1",
+        "date": "2026-11",
+        "doi": "10.0000/example.1",
+        "url": "https://doi.org/10.0000/example.1"
+      },
+      {
+        "title": "SIMILAR ARTICLE 2",
+        "date": "2026-11",
+        "doi": "10.0000/example.2",
+        "url": "https://doi.org/10.0000/example.2"
+      },
+      {
+        "title": "SIMILAR ARTICLE 3",
+        "date": "2026-08",
+        "doi": "10.0000/example.3",
+        "url": "https://doi.org/10.0000/example.3"
+      }
+    ],
+    "verdict": "similar_article_found"
+  },
+  "reasons": [
+    {
+      "code": "novelty",
+      "role": "primary",
+      "evidence": "The mock comparator already combines a dual-stream fusion architecture with a state-space backbone; this manuscript changes the interaction module but does not introduce a new problem setting, constraint, or evaluation protocol.",
+      "where": "Abstract; Section 1; Section 3",
+      "source": "Mock comparator for pipeline test, 2024 (not a real citation)",
+      "confidence": "medium",
+      "finding_zh": "模拟对比显示，稿件与近两年的直接前作相比，主要是把双流融合结构与状态空间主干组合起来，缺少新的问题定义、场景约束或评测协议，因此属于增量扩展，而不是足够新的贡献。注意：这是合成稿件演练，不代表对真实稿件的判断。",
+      "fixes_zh": [
+        "补充与最近 2–3 年直接前作的逐点对比表，明确本文在问题、方法、评测上的增量。",
+        "增加复杂场景下的新约束、新数据集或新的评测维度，而不是只替换网络模块。"
+      ],
+      "short_reason_en": "the contribution is an incremental architectural combination of existing dual-stream fusion and state-space backbones",
+      "short_reason_zh": "贡献只是已有双流融合与状态空间主干的架构组合"
+    },
+    {
+      "code": "format",
+      "role": "secondary",
+      "evidence": "Preflight found Figure 1 is not cited in the body, a TBD marker remains, and the reference list has only 6 entries.",
+      "where": "Preflight report",
+      "source": "Guide for Authors",
+      "confidence": "high",
+      "finding_zh": "技术预检发现 Figure 1 未在正文引用、残留 TBD 标记，且参考文献仅 6 条；这些是可修复问题，不作为桌拒主因，但重投前必须处理。",
+      "fixes_zh": [
+        "在正文引用 Figure 1。",
+        "清理 TBD 标记，并补充与近作对比的参考文献。"
+      ]
+    }
+  ],
+  "preflight_summary": "技术预检为 CONDITIONAL：Figure 1 未在正文引用；存在 TBD 标记；参考文献 6 条（覆盖面待确认）；摘要、关键词、highlights、必要声明均符合该刊 Guide；无硬错。",
+  "scope_conclusion": "in-scope",
+  "scope_summary": "近 12 个月（2025-12-10..2026-12-10）在该期刊检出多篇同主题文章（如 SIMILAR ARTICLE 1/2/3），说明该主题属于期刊实际收稿范围；scope 判 in-scope，不作为桌拒理由。演示使用占位数据，正式运行需在期刊官网/DOI 页复核。",
+  "academic_summary": "Novelty 相对 mock 前作不足；研究基本完整，但贡献主要是双流结构与状态空间主干的组合，复杂场景评测没有新增维度。",
+  "resubmission_advice_zh": "主因是 novelty：先补充与最近同主题工作的逐点对比，明确本文的增量；格式问题先修再投。",
+  "uncertainties_zh": [
+    "本演练使用合成稿件与 mock 前作，只能验证流程和输出格式，不能作为真实稿件的学术判断。",
+    "真实运行时需要用期刊官网/DOI 页面复核这些近期文章，并确认没有更近的直接前作；mock 前作不作为真实 novelty 证据。"
+  ]
+}

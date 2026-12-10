@@ -1,0 +1,56 @@
+{
+  "manuscript_id": "SIM-2026-9002",
+  "title": "A Mock Manuscript for Review Output Testing",
+  "journal": "JOURNAL_PLACEHOLDER",
+  "author_name": "Mock Author",
+  "decision": "Major Revision",
+  "editor_summary": {
+    "en": "The manuscript has merit, but the contribution, writing, and experiments require substantial improvement. Please refer to the detailed reviewer comments.",
+    "zh": "稿件有一定价值，但贡献、写作和实验都需要实质性改进。请参考审稿人的详细意见。"
+  },
+  "editor_signature": {
+    "en": "Handling Editor (simulated)\nJOURNAL_PLACEHOLDER",
+    "zh": "处理编辑（模拟）\nJOURNAL_PLACEHOLDER"
+  },
+  "reviewers": [
+    {
+      "reviewer_id": "R1",
+      "record_number": 1,
+      "summary": {
+        "en": "This paper proposes a mock method for testing the review output pipeline.",
+        "zh": "本文提出了一种用于测试审稿输出流程的模拟方法。"
+      },
+      "comments": [
+        {
+          "en": "1. The motivation and novelty are not sufficiently clear. Please distinguish the proposed method from the nearest prior work.",
+          "zh": "1. 研究动机和创新性不够清晰。请说明所提方法与最近前作的区别。"
+        },
+        {
+          "en": "2. The ablation study is incomplete. Please add a component-wise ablation.",
+          "zh": "2. 消融实验不完整。请补充逐模块消融实验。"
+        }
+      ],
+      "recommendation": "Major Revision",
+      "confidence": 4
+    },
+    {
+      "reviewer_id": "R2",
+      "record_number": 3,
+      "summary": null,
+      "comments": [
+        {
+          "en": "The writing and figure quality need improvement. Please revise the notation and enlarge the figures.",
+          "zh": "写作和图件质量需要改进。请统一符号并放大图件。"
+        }
+      ],
+      "recommendation": "Minor Revision",
+      "confidence": 3
+    }
+  ],
+  "associate_editor_metareview": {
+    "en": "The reviewers agree that the problem is relevant, but the central claim needs stronger evidence.",
+    "zh": "审稿人一致认为问题具有相关性，但核心主张需要更强证据。"
+  },
+  "include_login_note": true,
+  "include_anti_fraud_note": true
+}

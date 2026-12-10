@@ -1,0 +1,4 @@
+- Proposes a dual-stream state space fusion network.
+- Evaluates on two public infrared-visible datasets.
+- Reports competitive quantitative fusion results.
+- Discusses limitations for complex-scene evaluation.
