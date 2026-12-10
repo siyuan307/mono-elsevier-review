@@ -1,93 +1,327 @@
 # mono-elsevier-review
 
-A journal-agnostic **Elsevier desk-screening + external-review simulation skill** for Qoder / Claude Code-style agents. It turns a manuscript into a simulated editorial pipeline: desk screening → reviewer assignment → isolated reviewer agents → issue-level aggregation → bilingual decision email.
+[![tests](https://github.com/siyuan307/mono-elsevier-review/actions/workflows/tests.yml/badge.svg)](https://github.com/siyuan307/mono-elsevier-review/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+
+A journal-agnostic **Elsevier desk-screening + external-review simulation skill** for Qoder / Claude Code-style agents. It turns a manuscript into a simulated editorial pipeline: journal resolution → desk screening → reviewer assignment → isolated reviewer agents → issue-level aggregation → bilingual decision email.
 
 > 中文简介：这是一个用于 **Elsevier 期刊审稿全流程模拟** 的 skill。它不是某一个期刊的专用工具，而是按目标期刊的官方 Guide 与影响因子动态配置；所有审稿人都是同领域、同水平的独立子代理。
 
-## Features
+## Table of contents
 
-- **Stage 0 — journal resolution**: resolve a journal online via Crossref (Elsevier only), with `auto / confirm / select / web / none` handling. No hardcoded journal whitelist.
-- **Desk screening**: technical preflight, scope evidence from the journal's recent 12 months, academic screening, and `Desk Reject / Return to Author / Send for Review`.
-- **Hard-limit rule**: pages, references, abstract/title/keyword/highlights limits are direct `Desk Reject` regardless of journal tier.
-- **Submission compliance**: cover-letter mandatory questions, author/CRediT consistency, declarations, signed author agreement, data availability.
-- **Real Submission File Advisory**: input format is not a rejection ground; the output explicitly tells the author which formats are not acceptable for real submission and which files are required.
-- **Homogeneous reviewer pool**: same broad field, same level, same review form. Top-tier journals use at least 5 completed reports (JIF-based, not partition-based).
-- **Hard-isolated reviewers**: each reviewer runs in a fresh-context subagent and reads only its own packet.
-- **Report caps**: each reviewer's main report has at most 16 major comments (a cap, not a quota). Minor issues go to a separate `reviewerN_additional_notes_en/zh.md` file (“额外需要注意”) and stay out of the decision email.
-- **Issue-level aggregation**: evidence matrix, contradictions, R_adj adjudication, contamination check; no vote counting.
-- **Decision policy**: Elsevier major-revision window is **1 month**. If the AI/editor estimates the required work cannot be completed within 30 days, the decision is **Reject and Resubmit** (not Major Revision, not plain Reject if the study remains salvageable).
-- **Bilingual outputs**: EN/ZH decision email, per-reviewer reports, additional notes, plus Word files when `python-docx` is installed.
-- **Safety**: simulated decisions only; not affiliated with Elsevier; reviewer identities are simulated; no real journal names are hardcoded in the skill assets.
+- [Why this project](#why-this-project)
+- [Feature overview](#feature-overview)
+- [Pipeline](#pipeline)
+- [Quick start](#quick-start)
+- [Repository layout](#repository-layout)
+- [Scripts and commands](#scripts-and-commands)
+- [Desk screening](#desk-screening)
+- [Reviewer assignment and review](#reviewer-assignment-and-review)
+- [Decision policy](#decision-policy)
+- [Outputs](#outputs)
+- [Configuration and journal packs](#configuration-and-journal-packs)
+- [Safety and limitations](#safety-and-limitations)
+- [Development and tests](#development-and-tests)
+- [Authors and citation](#authors-and-citation)
+- [License](#license)
+
+## Why this project
+
+Manuscript preparation usually stops at "read the reviews after submission". This skill moves the editorial process before submission, so authors can see:
+
+- whether the manuscript would survive **desk screening** at a target Elsevier journal;
+- what a **same-field, same-level reviewer pool** would actually find;
+- which issues are **decision-critical**, which are minor, and which are only presentation;
+- what a realistic **decision email** looks like, including the editor's reasoning;
+- what files and formats are required for the **real submission**, separately from the screening input.
+
+The skill is deliberately journal-agnostic: it resolves the target journal online, reads that journal's official Aims & Scope and Guide for Authors, and builds a run-local journal pack. There is no hardcoded journal whitelist and no default journal.
+
+## Feature overview
+
+| Area | What it does |
+|---|---|
+| Journal resolution | Resolves a journal via Crossref and filters to Elsevier; handles exact match, aliases, ambiguous candidates, and not-found cases |
+| Desk screening | Technical preflight, submission-package checks, Scope evidence, academic screening, and `Desk Reject / Return to Author / Send for Review` |
+| Hard limits | Page, reference, abstract, title, keyword and highlights limits are direct Desk Reject triggers regardless of journal tier |
+| Submission compliance | Cover-letter mandatory questions, author/CRediT consistency, declarations, signed author agreement, data availability |
+| Real submission advisory | Input format is not a rejection ground; the output explicitly lists unacceptable formats and required real-submission files |
+| Reviewer pool | Same broad field, same reviewer level, same review form; top-tier journals use at least 5 completed reports |
+| Reviewer isolation | Each reviewer runs in a fresh-context subagent and reads only its own packet |
+| Report structure | Main report: summary/significance/strengths/major (≤16)/questions/rationale; minor issues go to a separate “额外需要注意” file |
+| Aggregation | Issue-level matrix, contradiction detection, R_adj adjudication, contamination check; no vote counting |
+| Decision policy | Elsevier major-revision window is 1 month; workload >30 days → Reject and Resubmit; unsalvageable → Reject |
+| Bilingual output | EN/ZH decision email, per-reviewer main reports, additional notes, and Word files when `python-docx` is installed |
+| Safety | Simulated decisions only; no real journal names hardcoded; no manuscript data included; reviewer identities are simulated |
+
+## Pipeline
+
+```text
+Stage 0    journal resolution (Crossref, Elsevier only)
+Stage 0.5  ask whether to enable desk screening
+Stage 1    desk screening → Desk Decision → report to user
+Stage 1.5  gate: report; if Send for Review, ask the user before Stage 2
+Stage 2    reviewer assignment (same-field / same-level pool)
+Stage 3    independent reviewer subagents (fresh context, isolated packets)
+Stage 3.5  issue-level aggregation + conflict / R_adj check
+Stage 4    bilingual decision email + per-reviewer reports
+Stage 5    revision plan + point-by-point response (optional)
+Stage 6    re-review (optional)
+Stage 7    final report (optional)
+```
+
+The desk screening and the reviewer review are deliberately separated. A desk decision is reported first; reviewer review only starts after an explicit `Send for Review` confirmation.
 
 ## Quick start
+
+### 1. Install as a skill
+
+Clone the repository and place the folder where your Qoder / Claude Code-style client discovers skills, or install it through the client's skill installer.
 
 ```bash
 git clone https://github.com/siyuan307/mono-elsevier-review.git
 cd mono-elsevier-review
 python -m pip install -r requirements.txt
-python -m unittest discover -s tests -v
 ```
 
-Use the folder as a skill in Qoder / Claude Code (copy it into the skills directory or install it through the client). Trigger phrases include:
-
-`Elsevier 审稿`、`爱斯维尔审稿`、`模拟审稿`、`预审`、`送审`、`大修`、`小修`、`拒稿`、`拒稿重投`、`审稿意见回复`、`response letter`.
-
-## Pipeline
-
-```text
-Stage 0   journal resolution (Crossref, Elsevier only)
-Stage 0.5 ask whether to enable desk screening
-Stage 1   desk screening → Desk Decision → report to user
-Stage 1.5 gate: report; if Send for Review, ask the user before Stage 2
-Stage 2   reviewer assignment (same-field / same-level pool)
-Stage 3   independent reviewer subagents (fresh context, isolated packets)
-Stage 3.5 issue-level aggregation + conflict/R_adj check
-Stage 4   bilingual decision email + per-reviewer reports
-Stage 5   revision plan + point-by-point response (optional)
-Stage 6   re-review (optional)
-Stage 7   final report (optional)
-```
-
-The desk screening and the reviewer review are deliberately separated. A desk decision is reported first; reviewer review only starts after an explicit `Send for Review` confirmation.
-
-## Repository layout
-
-```text
-SKILL.md                  # main skill instructions
-assets/                   # journal pack template, reviewer schemas, bundle templates
-references/               # desk, scope, reviewer, workflow, output templates
-scripts/                  # journal resolver, preflight, aggregation, renderers
-tests/                    # unittest suite and synthetic fixtures
-```
-
-## Tests
+### 2. Run the regression suite
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The suite covers journal resolution, preflight checks, desk decision rendering, review aggregation, bilingual decision rendering, Word output, additional notes, and the Reject-and-Resubmit decision.
+### 3. Trigger the skill
 
-## Dependencies
+Use one of the trigger phrases:
 
-- Python 3.10+
-- `python-docx` (Word output, optional but recommended)
-- `PyMuPDF` (preferred PDF layout parsing; optional)
-- `pypdf` (fallback PDF text extraction; optional)
-- `pdftotext` / `pdfinfo` (additional fallback; optional)
+`Elsevier 审稿`、`爱斯维尔审稿`、`模拟审稿`、`预审`、`送审`、`大修`、`小修`、`拒稿`、`拒稿重投`、`审稿意见回复`、`response letter`.
 
-Core checks work with the Python standard library; optional dependencies enable richer PDF/Word handling.
+The skill will first ask for the target journal. It then asks whether to enable desk screening. If desk screening is enabled, it produces a Desk Decision and reports it before asking whether to proceed to reviewer review.
 
-## Authors
+## Repository layout
 
-- **Siyuan Zhao** — 1744929915@QQ.com
-- **Haiming Li** — lihaiminglanlan@outlook.com
+```text
+SKILL.md                          Main skill instructions and stage definitions
+README.md                         This file
+AUTHORS.md                        Author names, emails and GitHub handles
+CITATION.cff                      Citation metadata (GitHub “Cite this repository”)
+LICENSE                           MIT license
+requirements.txt                  Optional Python dependencies for full features
+.gitattributes / .gitignore       Cross-platform line endings and ignored files
+.github/workflows/tests.yml       CI: unittest on Python 3.10 and 3.12
+assets/
+  journal-packs/_template.json    Generic journal-pack template (no default journal)
+  desk-decision.schema.json       Desk Decision JSON schema
+  reviewer-output.schema.json     Reviewer structured-output schema
+  reviewer-pool-template.json     Reviewer-pool template
+  review-bundle.schema.json       Bilingual decision-email bundle schema
+  review-bundle-template.json     Bilingual bundle template
+references/
+  journal-matching.md             Journal first question, aliases, ambiguity resolution
+  journal-editor-setup.md         Official Guide/Aims fetch, SSO/CAPTCHA fallbacks, pack status
+  desk-screening.md               Desk screening design and decision matrix
+  desk-decision-reasons.md        Desk-reject reason library
+  scope-screening.md              Scope evidence and recent-publication checks
+  elsevier-workflow.md            Elsevier workflow, decision matrix, timelines
+  reviewer-pool.md                Homogeneous pool, reviewer count, JIF calibration
+  reviewer-protocol.md            Isolation, reviewer prompt, output, conflict adjudication
+  output-templates.md             Stage templates for desk/review/decision/revision
+scripts/
+  resolve_journal.py              Online journal resolution (Crossref → Elsevier)
+  preflight_desk.py               Deterministic technical/preflight checks
+  aggregate_reviews.py            Issue-level aggregation and conflict report
+  render_desk_decision.py         Desk decision letters and analysis
+  render_review_docs.py           Bilingual decision email and reviewer documents
+tests/
+  test_*.py                       Regression tests
+  fixtures/                       Synthetic fixtures and placeholder journals
+```
 
-Maintained by the authors above. See [AUTHORS.md](AUTHORS.md) and [CITATION.cff](CITATION.cff).
+## Scripts and commands
 
-## Disclaimer
+### Journal resolution
 
-This is a simulation and preparation tool. It does not make real editorial decisions and is not affiliated with Elsevier. “Elsevier” is a trademark of its owner and is used only to describe the workflow being simulated. Reviewer identities, invitation records, and decisions are simulated.
+```bash
+python scripts/resolve_journal.py "journal name or abbreviation" --json
+```
+
+Outputs `auto / confirm / select / web / none` and Elsevier candidates. The skill does not keep a local journal whitelist.
+
+### Technical preflight
+
+```bash
+python scripts/preflight_desk.py manuscript.pdf \
+  --pack 01_desk/journal_pack.json \
+  --journal "Journal Full Name" \
+  --submission-dir "folder with cover letter / declarations / CRediT / agreement / highlights" \
+  --highlights Highlights.docx \
+  --out 01_desk/preflight_zh.md
+```
+
+The preflight handles PDF / DOCX / TeX / Markdown / TXT. It checks:
+
+- text extraction and structure;
+- title, abstract, keywords, references, figures/tables;
+- page/reference/abstract/title/keyword/highlights limits;
+- cover letter mandatory questions (heuristic);
+- author list vs CRediT consistency (heuristic);
+- submission package files and author-agreement signature;
+- declarations and data availability;
+- hard-limit summary (`HARD-LIMIT`);
+- input-format advisory (`SOURCE-FORMAT`, never a rejection ground).
+
+### Desk decision rendering
+
+```bash
+python scripts/render_desk_decision.py 01_desk/desk_decision.json --out-dir 01_desk --docx
+```
+
+Produces the EN/ZH decision letters, the Chinese desk-reject analysis, the Real Submission File Advisory, and optional Word files.
+
+### Review aggregation
+
+```bash
+python scripts/aggregate_reviews.py 03_round1 \
+  --out 03_round1/aggregation \
+  --journal "Journal Full Name" \
+  --level "L5"
+```
+
+Produces `review_matrix.json`, `contradiction_report.json`, and `editor_brief_zh.md`. It ignores `reviewer*_bundle.json`; bundles live in `03_round1/bundles/`.
+
+### Decision email rendering
+
+```bash
+python scripts/render_review_docs.py 04_decision_r1/decision_email.json \
+  --decision-out 04_decision_r1 \
+  --reviewer-out 03_round1
+```
+
+Produces the bilingual decision email and per-reviewer main reports + additional notes, in Markdown and Word (unless `--no-docx`).
+
+## Desk screening
+
+The desk stage is a simulated handling-editor assessment, not a full peer review.
+
+1. **Technical preflight** — deterministic checks for extractability, required sections, limits, statements and package consistency.
+2. **Scope** — official Aims & Scope plus a recent-publication check in the same journal. Scope ≠ desk reject unless the official scope is a mismatch and the recent check finds zero similar articles.
+3. **Academic screening** — novelty, completeness, method/claims, significance, clarity, article type, ethics.
+4. **Desk Decision** — `Desk Reject`, `Return to Author`, or `Send for Review`; reason categories are evidence-anchored.
+
+Hard limits (pages, references, abstract/title/keywords, highlights count/characters) are direct Desk Reject triggers and are not downgraded to “return for reformatting”. Missing mandatory disclosures, author/CRediT inconsistencies, unsigned author agreements and data-availability gaps are handled as compliance/integrity issues; the journal's explicit Guide wording decides whether they are Desk Reject or Return.
+
+The Real Submission File Advisory is output-only. It tells the author what is not acceptable for the real submission (for example, a PDF as the sole manuscript source) and what files are required. It is not part of the rejection reasons.
+
+## Reviewer assignment and review
+
+- **Same-field / same-level**: all reviewers in a round share the broad field, reviewer level and review form. There is no “method reviewer / statistics reviewer / application reviewer” role split, no assigned attack point, and no tone or severity preference.
+- **Count**: non-top journals target at least 3 completed reports; top-tier journals (L4/L5 or JIF ≥8) target at least 5. A Guide minimum higher than the target wins. Invitations are simulated at 4–6 for non-top and 8–10 for top-tier.
+- **JIF calibration**: L1 <2.5; L2 2.5–4.9; L3 5.0–7.9; L4 8.0–11.9; L5 ≥12.0. Level changes depth, not scope. Partitions (中科院/JCR) are metadata only and do not determine reviewer count or level.
+- **Isolation**: each reviewer must be a fresh-context subagent; reviewers do not see the desk decision, preflight, editor notes, other packets or other reviews. If subagents are unavailable, the skill stops rather than simulating multiple reviews in one context.
+- **Main report cap**: each reviewer's main report contains at most 16 major comments. This is a cap, not a quota; fewer is fine, including none.
+- **Minor issues**: written to `reviewerN_additional_notes_en/zh.md` (“额外需要注意”), not to the decision email.
+- **Bilingual bundle**: each reviewer also writes `reviewerN_bundle.json` with summary/comments/additional_notes in EN/ZH; the editor uses it to build the decision email without inventing reviewer content.
+- **Aggregation**: issue-level evidence matrix, contradictions, contamination check and R_adj when needed; no average score and no simple majority.
+
+## Decision policy
+
+The default decision set is:
+
+- **Accept** — extremely rare; only when all reviewers recommend Accept and no major/fatal issue remains.
+- **Minor Revision** — no major/fatal issue; text/format/clarification-level revision.
+- **Major Revision** — major issues remain, but the editor/AI estimates the required work can be completed within the **Elsevier 1-month (30-day) major-revision window**.
+- **Reject and Resubmit** — the study is salvageable, but the required work exceeds 30 days (new core experiments, new data, a changed central claim, or a rewritten central argument). The author submits a substantially revised version as a new submission.
+- **Reject** — fatal flaw, no potential, ethics/scope problem, or a revision that is not worth a new review round.
+
+The Stage 4 workload assessment (`04_decision_r1/workload_assessment_zh.md`) lists the required work items, estimated person-days/weeks and whether the total is within the 30-day window. Reviewer recommendations are inputs, not votes; editor overrides must be explained in the editor summary.
+
+## Outputs
+
+A typical run produces:
+
+```text
+00_intake.md
+01_desk/
+  journal_pack.json
+  preflight_zh.md
+  desk_decision.json
+  screening_en.md / screening_zh.md
+  decision_letter_en.md / decision_letter_zh.md (+ .docx)
+  desk_reject_analysis_zh.md (+ .docx, Desk Reject only)
+  submission_file_advisory_en/zh.md (+ .docx)
+02_assignment/
+  reviewer_pool.json
+  reviewer_ledger.json
+  packets/R1..Rn/
+  assignment_en.md / assignment_zh.md
+03_round1/
+  reviewerN.json
+  bundles/reviewerN_bundle.json
+  reviewerN_en/zh.md (+ .docx)
+  reviewerN_additional_notes_en/zh.md (+ .docx)
+  aggregation/review_matrix.json
+  aggregation/contradiction_report.json
+  aggregation/editor_brief_zh.md
+04_decision_r1/
+  workload_assessment_zh.md
+  decision_email.json
+  decision_email_en/zh.md (+ .docx)
+05_revision/ (optional)
+06_round2/ (optional)
+07_final/ (optional)
+```
+
+The Chinese decision letter and decision email use the Chinese title (`title_zh`) and Chinese advisory fields; reviewer sections are preserved verbatim and are not merged by theme.
+
+## Configuration and journal packs
+
+Each run builds its own `journal_pack.json` from the target journal's official Aims & Scope and Guide for Authors. Start from `assets/journal-packs/_template.json`; do not reuse another journal's pack.
+
+Important pack fields include:
+
+- journal identity, ISSN, scope URLs, `guide_status`;
+- impact factor, metric source/date, `review_model`, Guide minimum reviewers;
+- page/reference/abstract/title/keyword/highlights limits;
+- required statements, required sections, reference style, figure requirements;
+- `cover_letter_required` and `cover_letter_questions`;
+- `submission_file_requirements`;
+- data-availability and GenAI declaration policies.
+
+If the Guide is blocked (403/SSO/CAPTCHA), the skill uses the official shop page, the journal page, or the same official URL in the in-app browser; it records `guide_status` and never invents rules.
+
+## Safety and limitations
+
+- This is a **simulation and preparation tool**, not a real editorial decision and not affiliated with Elsevier.
+- “Elsevier” is a trademark of its owner; it is used only to describe the workflow being simulated.
+- Reviewer identities, invitation records, reviewer pools and decisions are simulated; no real person is represented.
+- No real journal names, manuscript files, reviewer identities or submission data are included in the repository.
+- The skill does not replace a real editor, a real peer-review system or a real journal's policies.
+- External retrieval (Crossref, publisher pages) depends on network access and may be blocked; the skill records fallbacks and `unverified` status instead of fabricating rules.
+- Stage 3 requires subagent support. If the client cannot launch fresh-context subagents, the skill stops rather than writing multiple reviews in one context.
+
+## Development and tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The suite covers:
+
+- journal resolution and ambiguity handling;
+- technical preflight (PDF/DOCX/TeX/Markdown, front matter, references, highlights, package checks, author consistency);
+- desk decision rendering (Desk Reject / Return / Send, compliance, hard limits, additional triggers, advisory, Word);
+- review aggregation (recommendation distribution, factual conflicts, R_adj triggers, contamination);
+- bilingual decision email rendering (major/minor, additional notes, Reject and Resubmit, Chinese title, Word).
+
+CI runs the same suite on Python 3.10 and 3.12 via `.github/workflows/tests.yml`.
+
+## Authors and citation
+
+- **Siyuan Zhao** — 1744929915@QQ.com — [GitHub @siyuan307](https://github.com/siyuan307)
+- **Haiming Li** — lihaiminglanlan@outlook.com — [GitHub @lihaiming116](https://github.com/lihaiming116)
+
+See [AUTHORS.md](AUTHORS.md) and [CITATION.cff](CITATION.cff). If you use this skill in academic work, please cite it using the metadata in `CITATION.cff`.
 
 ## License
 

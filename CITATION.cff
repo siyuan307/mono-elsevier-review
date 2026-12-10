@@ -6,9 +6,11 @@ authors:
   - family-names: "Zhao"
     given-names: "Siyuan"
     email: "1744929915@QQ.com"
+    website: "https://github.com/siyuan307"
   - family-names: "Li"
     given-names: "Haiming"
     email: "lihaiminglanlan@outlook.com"
+    website: "https://github.com/lihaiming116"
 version: "1.0.0"
 date-released: "2026-12-10"
 license: MIT
