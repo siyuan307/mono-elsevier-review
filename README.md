@@ -4,91 +4,87 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 
-[![English](https://img.shields.io/badge/Language-English-blue.svg)](README.en.md)
-[![简体中文](https://img.shields.io/badge/Language-简体中文-red.svg)](README.md)
+[![English](https://img.shields.io/badge/Language-English-blue.svg)](README.md)
+[![简体中文](https://img.shields.io/badge/Language-简体中文-red.svg)](README.zh-CN.md)
 
-**简体中文** | [English](README.en.md)
+**English** | [简体中文](README.zh-CN.md)
 
-这是一个用于 **Elsevier 期刊审稿全流程模拟** 的 skill，面向 Qoder / Claude Code 风格的智能体。它把一篇稿件放进模拟编辑部流水线：期刊解析 → 编辑初筛 → 审稿人配人 → 独立审稿子代理 → 问题级聚合 → 双语决定邮件。
+A journal-agnostic **Elsevier desk-screening + external-review simulation skill** for Qoder / Claude Code-style agents. It turns a manuscript into a simulated editorial pipeline: journal resolution → desk screening → reviewer assignment → isolated reviewer agents → issue-level aggregation → bilingual decision email.
 
-> English introduction: A journal-agnostic **Elsevier desk-screening + external-review simulation skill** for Qoder / Claude Code-style agents. It turns a manuscript into a simulated editorial pipeline: journal resolution → desk screening → reviewer assignment → isolated reviewer agents → issue-level aggregation → bilingual decision email.
+> 中文简介：这是一个用于 **Elsevier 期刊审稿全流程模拟** 的 skill。它不是某一个期刊的专用工具，而是按目标期刊的官方 Guide 与影响因子动态配置；所有审稿人都是同领域、同水平的独立子代理。
 
-## 目录
+## Table of contents
 
-- [为什么做这个项目](#why)
-- [功能概览](#features)
-- [流程](#pipeline)
-- [快速开始](#quick-start)
-- [仓库结构](#layout)
-- [脚本与命令](#scripts)
-- [编辑初筛](#desk)
-- [审稿人配人与审稿](#review)
-- [决策政策](#decision)
-- [输出](#outputs)
-- [配置与期刊 pack](#configuration)
-- [安全与限制](#safety)
-- [开发与测试](#development)
-- [作者与引用](#authors)
-- [许可证](#license)
+- [Why this project](#why-this-project)
+- [Feature overview](#feature-overview)
+- [Pipeline](#pipeline)
+- [Quick start](#quick-start)
+- [Repository layout](#repository-layout)
+- [Scripts and commands](#scripts-and-commands)
+- [Desk screening](#desk-screening)
+- [Reviewer assignment and review](#reviewer-assignment-and-review)
+- [Decision policy](#decision-policy)
+- [Outputs](#outputs)
+- [Configuration and journal packs](#configuration-and-journal-packs)
+- [Safety and limitations](#safety-and-limitations)
+- [Development and tests](#development-and-tests)
+- [Authors and citation](#authors-and-citation)
+- [License](#license)
 
-<a id="why"></a>
-## 为什么做这个项目
+## Why this project
 
-稿件准备通常停在“投稿后等审稿意见”。这个 skill 把编辑流程提前到投稿之前，让作者能提前看到：
+Manuscript preparation usually stops at "read the reviews after submission". This skill moves the editorial process before submission, so authors can see:
 
-- 稿件在目标 Elsevier 期刊能否通过 **编辑初筛**；
-- 一个 **同领域、同水平审稿人池** 会真正挑出什么问题；
-- 哪些问题是 **决定性的**，哪些只是小问题，哪些只是表达问题；
-- 真实的 **决定邮件** 长什么样，包括编辑的判断理由；
-- 真实投稿需要哪些文件、哪些格式不能用于真实投稿——这与“初筛输入格式”分开处理。
+- whether the manuscript would survive **desk screening** at a target Elsevier journal;
+- what a **same-field, same-level reviewer pool** would actually find;
+- which issues are **decision-critical**, which are minor, and which are only presentation;
+- what a realistic **decision email** looks like, including the editor's reasoning;
+- what files and formats are required for the **real submission**, separately from the screening input.
 
-这个 skill 刻意做成期刊无关：它在线解析目标期刊，读取该刊官方 Aims & Scope 与 Guide for Authors，生成本次 run 专用的期刊 pack。没有硬编码期刊白名单，也没有默认期刊。
+The skill is deliberately journal-agnostic: it resolves the target journal online, reads that journal's official Aims & Scope and Guide for Authors, and builds a run-local journal pack. There is no hardcoded journal whitelist and no default journal.
 
-<a id="features"></a>
-## 功能概览
+## Feature overview
 
-| 模块 | 作用 |
+| Area | What it does |
 |---|---|
-| 期刊解析 | 通过 Crossref 解析期刊并只保留 Elsevier 记录；处理精确匹配、别名、模糊候选与未找到 |
-| 编辑初筛 | 技术预检、投稿包检查、Scope 证据、学术初筛，以及 `Desk Reject / Return to Author / Send for Review` |
-| 硬性限额 | 页数、参考文献、摘要、标题、关键词、highlights 限额超限时直接桌拒，不分期刊级别 |
-| 投稿合规 | cover letter 问题、作者/CRediT 一致性与建议项；缺利益冲突声明会提示正式投稿必须提交，其余声明/文件缺失只作建议 |
-| 真实投稿提示 | 输入格式不作为拒稿理由；输出显式列出真实投稿不接受的格式与必需文件 |
-| 审稿人池 | 同 broad field、同水平、同一评审表；顶刊至少 5 份完成报告 |
-| 审稿人隔离 | 每位审稿人在 fresh-context 子代理中运行，只读自己的 packet |
-| 证据契约 | 全文覆盖记录、稳定 issue key、最强反证复核；硬校验证据非空与 major ≤16 |
-| 报告结构 | 主报告：summary/significance/strengths/major（≤16）/questions/rationale；minor 单独放“额外需要注意”文件 |
-| 编辑取证审计 | 审稿报告冻结后独立执行七层一致性审计；审计发现不冒充审稿人共识 |
-| 问题级聚合 | 问题矩阵、冲突检测、R_adj 追加、污染检查、编辑审计纳入；不按票数决定 |
-| 决策政策 | Elsevier 大修窗口按 1 个月计；工作量 >30 天 → 拒稿重投；无法挽救 → 拒稿 |
-| 双语输出 | 中英文决定邮件、每位审稿人的主报告、额外需要注意文件；安装 `python-docx` 时同时输出 Word |
-| 安全 | 仅作模拟；skill 内不硬编码真实刊名；不包含真实稿件数据；审稿人身份为模拟 |
+| Journal resolution | Resolves a journal via Crossref and filters to Elsevier; handles exact match, aliases, ambiguous candidates, and not-found cases |
+| Desk screening | Technical preflight, submission-package checks, Scope evidence, academic screening, and `Desk Reject / Return to Author / Send for Review` |
+| Hard limits | Page, reference, abstract, title, keyword and highlights limits are direct Desk Reject triggers regardless of journal tier |
+| Submission compliance | Cover-letter questions, author/CRediT consistency, and advisory checks; missing conflict-of-interest declaration is flagged as required for formal submission, while other missing declarations/files remain recommendations |
+| Real submission advisory | Input format is not a rejection ground; the output explicitly lists unacceptable formats and required real-submission files |
+| Reviewer pool | Same broad field, same reviewer level, same review form; top-tier journals use at least 5 completed reports |
+| Reviewer isolation | Each reviewer runs in a fresh-context subagent and reads only its own packet |
+| Evidence contract | Full-paper coverage ledger, stable issue keys, strongest-counterevidence check, hard validation of evidence and the 16-major cap |
+| Report structure | Main report: summary/significance/strengths/major (≤16)/questions/rationale; minor issues go to a separate “额外需要注意” file |
+| Editorial audit | Frozen reviews receive a separate seven-layer forensic consistency audit; audit findings are never mislabeled as reviewer consensus |
+| Aggregation | Issue-level matrix, contradiction detection, R_adj adjudication, contamination check, forensic-audit integration; no vote counting |
+| Decision policy | Elsevier major-revision window is 1 month; workload >30 days → Reject and Resubmit; unsalvageable → Reject |
+| Bilingual output | EN/ZH decision email, per-reviewer main reports, additional notes, and Word files when `python-docx` is installed |
+| Safety | Simulated decisions only; no real journal names hardcoded; no manuscript data included; reviewer identities are simulated |
 
-<a id="pipeline"></a>
-## 流程
+## Pipeline
 
 ```text
-Stage 0    期刊解析（Crossref，仅 Elsevier）
-Stage 0.5  询问是否启用编辑初筛
-Stage 1    编辑初筛 → Desk Decision → 向用户报告
-Stage 1.5  初筛报告 gate：若为送审，先询问用户是否进入 Stage 2
-Stage 2    审稿人配人（同领域 / 同水平池）
-Stage 3    独立审稿子代理（fresh context，隔离 packet，覆盖记录 + 反证复核）
-Stage 3.5  冻结后编辑取证审计 → 问题级聚合 + 冲突 / R_adj 判断
-Stage 4    双语决定邮件 + 单人审稿报告
-Stage 5    修回计划 + point-by-point 回复（可选）
-Stage 6    再审（可选）
-Stage 7    终审报告（可选）
+Stage 0    journal resolution (Crossref, Elsevier only)
+Stage 0.5  ask whether to enable desk screening
+Stage 1    desk screening → Desk Decision → report to user
+Stage 1.5  gate: report; if Send for Review, ask the user before Stage 2
+Stage 2    reviewer assignment (same-field / same-level pool)
+Stage 3    independent reviewer subagents (fresh context, isolated packets, coverage + countercheck)
+Stage 3.5  frozen-review forensic audit → issue-level aggregation + conflict / R_adj check
+Stage 4    bilingual decision email + per-reviewer reports
+Stage 5    revision plan + point-by-point response (optional)
+Stage 6    re-review (optional)
+Stage 7    final report (optional)
 ```
 
-编辑初筛和审稿人审稿被刻意分开：先向用户报告初筛结论；只有初筛结果为 `Send for Review` 且用户明确确认后，才进入审稿人审稿。
+The desk screening and the reviewer review are deliberately separated. A desk decision is reported first; reviewer review only starts after an explicit `Send for Review` confirmation.
 
-<a id="quick-start"></a>
-## 快速开始
+## Quick start
 
-### 1. 作为 skill 安装
+### 1. Install as a skill
 
-克隆仓库，把目录放到 Qoder / Claude Code 风格客户端能发现 skill 的位置，或通过客户端安装：
+Clone the repository and place the folder where your Qoder / Claude Code-style client discovers skills, or install it through the client's skill installer.
 
 ```bash
 git clone https://github.com/siyuan307/mono-elsevier-review.git
@@ -96,120 +92,118 @@ cd mono-elsevier-review
 python -m pip install -r requirements.txt
 ```
 
-### 2. 跑回归测试
+### 2. Run the regression suite
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-### 3. 触发 skill
+### 3. Trigger the skill
 
-使用以下触发词之一：
+Use one of the trigger phrases:
 
-`Elsevier 审稿`、`爱斯维尔审稿`、`模拟审稿`、`预审`、`送审`、`大修`、`小修`、`拒稿`、`拒稿重投`、`审稿意见回复`、`response letter`。
+`Elsevier 审稿`、`爱斯维尔审稿`、`模拟审稿`、`预审`、`送审`、`大修`、`小修`、`拒稿`、`拒稿重投`、`审稿意见回复`、`response letter`.
 
-skill 会先询问目标期刊，再询问是否启用编辑初筛。启用初筛时，先生成 Desk Decision 并向用户报告；只有送审且用户确认后，才继续审稿人审稿。
+The skill will first ask for the target journal. It then asks whether to enable desk screening. If desk screening is enabled, it produces a Desk Decision and reports it before asking whether to proceed to reviewer review.
 
-<a id="layout"></a>
-## 仓库结构
+## Repository layout
 
 ```text
-SKILL.md                          主 skill 指令与阶段定义
-README.md                         中文 README（默认）
-README.en.md                      English README
-AUTHORS.md                        作者姓名、邮箱、GitHub 主页
-CITATION.cff                      引用元数据（GitHub “Cite this repository”）
-LICENSE                           MIT 许可证
-requirements.txt                  完整功能所需的可选 Python 依赖
-.gitattributes / .gitignore       跨平台换行与忽略文件
-.github/workflows/tests.yml       CI：Python 3.10 与 3.12 跑 unittest
+SKILL.md                          Main skill instructions and stage definitions
+README.md                         English README (this file)
+README.zh-CN.md                   Chinese README with the same structure and content
+AUTHORS.md                        Author names, emails and GitHub handles
+CITATION.cff                      Citation metadata (GitHub “Cite this repository”)
+LICENSE                           MIT license
+requirements.txt                  Optional Python dependencies for full features
+.gitattributes / .gitignore       Cross-platform line endings and ignored files
+.github/workflows/tests.yml       CI: unittest on Python 3.10 and 3.12
 assets/
-  journal-packs/_template.json    通用期刊 pack 模板（没有默认期刊）
+  journal-packs/_template.json    Generic journal-pack template (no default journal)
   desk-decision.schema.json       Desk Decision JSON schema
-  reviewer-output.schema.json     审稿人结构化输出 schema
-  forensic-audit.schema.json      冻结后编辑取证审计 schema
-  forensic-audit-template.json    编辑取证审计模板
-  reviewer-pool-template.json     审稿人池模板
-  review-bundle.schema.json       双语决定邮件 bundle schema
-  review-bundle-template.json     双语 bundle 模板
+  reviewer-output.schema.json     Reviewer structured-output schema
+  forensic-audit.schema.json      Frozen-review forensic audit schema
+  forensic-audit-template.json    Forensic audit template
+  reviewer-pool-template.json     Reviewer-pool template
+  review-bundle.schema.json       Bilingual decision-email bundle schema
+  review-bundle-template.json     Bilingual bundle template
 references/
-  journal-matching.md             期刊首问、别名、模糊匹配与消歧
-  journal-editor-setup.md         官方 Guide/Aims 抓取、SSO/CAPTCHA fallback、pack 状态
-  desk-screening.md               编辑初筛设计与决策矩阵
-  desk-decision-reasons.md        桌拒理由库
-  scope-screening.md              Scope 证据与近 12 个月发文核验
-  elsevier-workflow.md            Elsevier 流程、决定矩阵、周期
-  reviewer-pool.md                同质审稿人池、人数规则、JIF 校准
-  reviewer-protocol.md            隔离、审稿 prompt、输出、冲突仲裁
-  evidence-audit.md               覆盖记录、反证复核、冻结后编辑取证审计
-  output-templates.md             初筛/外审/决定/修回各阶段模板
+  journal-matching.md             Journal first question, aliases, ambiguity resolution
+  journal-editor-setup.md         Official Guide/Aims fetch, SSO/CAPTCHA fallbacks, pack status
+  desk-screening.md               Desk screening design and decision matrix
+  desk-decision-reasons.md        Desk-reject reason library
+  scope-screening.md              Scope evidence and recent-publication checks
+  elsevier-workflow.md            Elsevier workflow, decision matrix, timelines
+  reviewer-pool.md                Homogeneous pool, reviewer count, JIF calibration
+  reviewer-protocol.md            Isolation, reviewer prompt, output, conflict adjudication
+  evidence-audit.md               Coverage, countercheck, frozen-review forensic audit
+  output-templates.md             Stage templates for desk/review/decision/revision
 scripts/
-  resolve_journal.py              在线期刊解析（Crossref → Elsevier）
-  preflight_desk.py               确定性技术预检
-  forensic_audit.py               编辑取证审计校验与渲染
-  aggregate_reviews.py            问题级聚合与冲突报告
-  render_desk_decision.py         桌拒/退回/送审信件与分析
-  render_review_docs.py           双语决定邮件与审稿人文档
+  resolve_journal.py              Online journal resolution (Crossref → Elsevier)
+  preflight_desk.py               Deterministic technical/preflight checks
+  forensic_audit.py               Validate and render the editorial forensic audit
+  aggregate_reviews.py            Issue-level aggregation and conflict report
+  render_desk_decision.py         Desk decision letters and analysis
+  render_review_docs.py           Bilingual decision email and reviewer documents
 tests/
-  test_*.py                       回归测试
-  fixtures/                       合成 fixture 与占位期刊
+  test_*.py                       Regression tests
+  fixtures/                       Synthetic fixtures and placeholder journals
 evaluation/
-  run_evaluation.py               金标行为评测脚本
-  cases.json                      合成审稿质量用例
+  run_evaluation.py               Gold-label behavioral evaluation harness
+  cases.json                      Synthetic review-quality cases
 ```
 
-<a id="scripts"></a>
-## 脚本与命令
+## Scripts and commands
 
-### 期刊解析
+### Journal resolution
 
 ```bash
-python scripts/resolve_journal.py "期刊全名或缩写" --json
+python scripts/resolve_journal.py "journal name or abbreviation" --json
 ```
 
-输出 `auto / confirm / select / web / none` 与 Elsevier 候选。skill 不维护本地期刊白名单。
+Outputs `auto / confirm / select / web / none` and Elsevier candidates. The skill does not keep a local journal whitelist.
 
-### 技术预检
+### Technical preflight
 
 ```bash
 python scripts/preflight_desk.py manuscript.pdf \
   --pack 01_desk/journal_pack.json \
   --journal "Journal Full Name" \
-  --submission-dir "包含 cover letter / declarations / CRediT / agreement / highlights 的目录" \
+  --submission-dir "folder with cover letter / declarations / CRediT / agreement / highlights" \
   --highlights Highlights.docx \
   --out 01_desk/preflight_zh.md
 ```
 
-预检支持 PDF / DOCX / TeX / Markdown / TXT，检查：
+The preflight handles PDF / DOCX / TeX / Markdown / TXT. It checks:
 
-- 正文提取与结构；
-- 标题、摘要、关键词、参考文献、图/表；
-- 页数/参考文献/摘要/标题/关键词/highlights 限额；
-- cover letter 问题（启发式，缺失不阻断）；
-- 作者名单与 CRediT 一致性（启发式）；
-- 投稿包文件与作者协议建议；
-- 利益冲突声明正式投稿必交提醒，其余声明与数据可用性只作建议；
-- 硬限额汇总（`HARD-LIMIT`）；
-- 输入格式提示（`SOURCE-FORMAT`，永不作为拒稿理由）。
+- text extraction and structure;
+- title, abstract, keywords, references, figures/tables;
+- page/reference/abstract/title/keyword/highlights limits;
+- cover-letter questions (heuristic; absence does not block screening);
+- author list vs CRediT consistency (heuristic);
+- submission-package and author-agreement advisories;
+- conflict-of-interest declaration as a formal-submission requirement, with other declarations/data availability handled as advisories;
+- hard-limit summary (`HARD-LIMIT`);
+- input-format advisory (`SOURCE-FORMAT`, never a rejection ground).
 
-### 初筛决定渲染
+### Desk decision rendering
 
 ```bash
 python scripts/render_desk_decision.py 01_desk/desk_decision.json --out-dir 01_desk --docx
 ```
 
-生成英文/中文决定信、中文桌拒分析、真实投稿文件提示，以及可选 Word 文件。
+Produces the EN/ZH decision letters, the Chinese desk-reject analysis, the Real Submission File Advisory, and optional Word files.
 
-### 冻结后编辑取证审计
+### Frozen-review forensic audit
 
 ```bash
 python scripts/forensic_audit.py 03_round1/aggregation/forensic_audit.json \
   --out-dir 03_round1/aggregation
 ```
 
-校验并渲染独立的编辑取证审计；审计发现与审稿人共识分开。
+Validates and renders the separate editorial audit. Audit findings stay separate from reviewer consensus.
 
-### 审稿聚合
+### Review aggregation
 
 ```bash
 python scripts/aggregate_reviews.py 03_round1 \
@@ -219,9 +213,9 @@ python scripts/aggregate_reviews.py 03_round1 \
   --audit 03_round1/aggregation/forensic_audit.json
 ```
 
-生成 `review_matrix.json`、`contradiction_report.json`、`editor_brief_zh.md`；传入 `--audit` 时纳入编辑审计发现。阻断性审计在写完报告后返回退出码 3。脚本会忽略 `reviewer*_bundle.json`；bundle 放在 `03_round1/bundles/`。
+Produces `review_matrix.json`, `contradiction_report.json`, and `editor_brief_zh.md`, with forensic-audit findings included when `--audit` is supplied. A blocking audit returns exit code 3 after writing the reports. It ignores `reviewer*_bundle.json`; bundles live in `03_round1/bundles/`.
 
-### 决定邮件渲染
+### Decision email rendering
 
 ```bash
 python scripts/render_review_docs.py 04_decision_r1/decision_email.json \
@@ -229,54 +223,50 @@ python scripts/render_review_docs.py 04_decision_r1/decision_email.json \
   --reviewer-out 03_round1
 ```
 
-生成双语决定邮件、每位审稿人的主报告与额外需要注意文件；默认输出 Markdown + Word（可用 `--no-docx` 只出 Markdown）。
+Produces the bilingual decision email and per-reviewer main reports + additional notes, in Markdown and Word (unless `--no-docx`).
 
-<a id="desk"></a>
-## 编辑初筛
+## Desk screening
 
-编辑初筛是模拟处理编辑的评估，不是完整外审。
+The desk stage is a simulated handling-editor assessment, not a full peer review.
 
-1. **技术预检**：可提取性、必备章节、限额、声明、投稿包一致性。
-2. **Scope**：官方 Aims & Scope + 同一期刊近 12 个月发文；只有官方 scope 不符且近期 0 篇相似时才可因 scope 桌拒。
-3. **学术初筛**：novelty、完整性、方法/主张、意义、清晰度、文章类型、伦理。
-4. **Desk Decision**：`Desk Reject`、`Return to Author` 或 `Send for Review`；理由必须证据锚定。
+1. **Technical preflight** — deterministic checks for extractability, required sections, limits, statements and package consistency.
+2. **Scope** — official Aims & Scope plus a recent-publication check in the same journal. Scope ≠ desk reject unless the official scope is a mismatch and the recent check finds zero similar articles.
+3. **Academic screening** — novelty, completeness, method/claims, significance, clarity, article type, ethics.
+4. **Desk Decision** — `Desk Reject`, `Return to Author`, or `Send for Review`; reason categories are evidence-anchored.
 
-硬性限额（页数、参考文献、摘要/标题/关键词、highlights 条数/字符）超限是直接桌拒触发点，不会降级为“退回改格式”。缺利益冲突声明会提示正式投稿必须提交，但不阻断初筛；其余声明、CRediT、Author Agreement、cover letter、highlights 等缺失只作建议。只有已核实的作者身份/贡献矛盾或诚信问题才可按 compliance/ethics 桌拒。
+Hard limits (pages, references, abstract/title/keywords, highlights count/characters) are direct Desk Reject triggers and are not downgraded to “return for reformatting”. A missing conflict-of-interest declaration is flagged as a formal-submission requirement but does not block initial screening. Other missing declarations, CRediT, author agreements, cover letters, and highlights are advisories only. Only verified author-identity/contribution contradictions or integrity issues may support a compliance/ethics Desk Reject.
 
-真实投稿文件提示只用于输出：它告诉作者真实投稿不接受的格式（例如只给 PDF 作为主稿源文件）以及真实投稿需要哪些文件，不进入拒稿理由。
+The Real Submission File Advisory is output-only. It tells the author what is not acceptable for the real submission (for example, a PDF as the sole manuscript source) and what files are required. It is not part of the rejection reasons.
 
-<a id="review"></a>
-## 审稿人配人与审稿
+## Reviewer assignment and review
 
-- **同领域 / 同水平**：同一轮所有审稿人共享 broad field、reviewer level 与评审表；不分配“方法/统计/应用”角色，不预设攻击点、语气或严苛度。
-- **人数**：非顶刊至少 3 份完成报告；顶刊（L4/L5 或 JIF ≥8）至少 5 份。Guide 最低人数更高时以 Guide 为准。邀请模拟：非顶刊 4–6 人，顶刊 8–10 人。
-- **JIF 校准**：L1 <2.5；L2 2.5–4.9；L3 5.0–7.9；L4 8.0–11.9；L5 ≥12.0。level 只改变审查深度，不改变审查范围。中科院/JCR 分区只作元数据，不决定人数或水平。
-- **隔离**：每位审稿人必须是 fresh-context 子代理；审稿人看不到 desk decision、preflight、编辑笔记、其他 packet 或其他审稿意见。无法启动子代理时停止，不在同一上下文模拟多份审稿。
-- **覆盖与反证**：每位审稿人提交全文覆盖记录；每条 major/fatal 意见带稳定 `issue_key` 和最强反证复核。
-- **主报告 cap**：每位审稿人主报告最多 16 条 major。上限不是配额；可以更少，甚至没有。聚合器会拒绝超限或证据为空的报告。
-- **编辑取证审计**：审稿报告冻结后，编辑独立检查算术、指标边界、文表图一致性、聚合单位、来源与泄漏、离散度与敏感性、可复现性。审计必须绑定审稿报告的期刊、轮次和稿件版本；阻断发现会设置 `decision_blocked` 并返回退出码 3。
-- **审稿人池门禁**：L1–L3 至少 3 份完成报告，L4–L5 至少 5 份；全池必须同水平、同期刊、同稿件版本。
-- **Minor issues**：写入 `reviewerN_additional_notes_en/zh.md`（“额外需要注意”），不进入决定邮件。
-- **双语 bundle**：每位审稿人另写 `reviewerN_bundle.json`，包含 EN/ZH 的 summary/comments/additional_notes；编辑用它构建决定邮件，不虚构审稿内容。
-- **聚合**：问题级证据矩阵、冲突、污染检查与 R_adj 追加；不做平均分，不做简单多数。
+- **Same-field / same-level**: all reviewers in a round share the broad field, reviewer level and review form. There is no “method reviewer / statistics reviewer / application reviewer” role split, no assigned attack point, and no tone or severity preference.
+- **Count**: non-top journals target at least 3 completed reports; top-tier journals (L4/L5 or JIF ≥8) target at least 5. A Guide minimum higher than the target wins. Invitations are simulated at 4–6 for non-top and 8–10 for top-tier.
+- **JIF calibration**: L1 <2.5; L2 2.5–4.9; L3 5.0–7.9; L4 8.0–11.9; L5 ≥12.0. Level changes depth, not scope. Partitions (中科院/JCR) are metadata only and do not determine reviewer count or level.
+- **Isolation**: each reviewer must be a fresh-context subagent; reviewers do not see the desk decision, preflight, editor notes, other packets or other reviews. If subagents are unavailable, the skill stops rather than simulating multiple reviews in one context.
+- **Coverage and countercheck**: every reviewer submits a full-paper coverage ledger; every major/fatal issue carries a stable `issue_key` and a strongest-counterevidence check.
+- **Main report cap**: each reviewer's main report contains at most 16 major comments. This is a cap, not a quota; fewer is fine, including none. The aggregator rejects reports that exceed the cap or contain empty evidence.
+- **Editorial forensic audit**: after reviews are frozen, a separate editor pass checks arithmetic, metric bounds, prose/table/figure consistency, aggregation units, provenance/leakage, dispersion/sensitivity, and reproducibility. The audit must match the reviews' journal, round, and manuscript version; blocking findings set `decision_blocked` and return exit code 3.
+- **Pool gate**: aggregation requires at least 3 completed L1–L3 reports or 5 L4–L5 reports, with one level, journal, and manuscript version across the pool.
+- **Minor issues**: written to `reviewerN_additional_notes_en/zh.md` (“额外需要注意”), not to the decision email.
+- **Bilingual bundle**: each reviewer also writes `reviewerN_bundle.json` with summary/comments/additional_notes in EN/ZH; the editor uses it to build the decision email without inventing reviewer content.
+- **Aggregation**: issue-level evidence matrix, contradictions, contamination check and R_adj when needed; no average score and no simple majority.
 
-<a id="decision"></a>
-## 决策政策
+## Decision policy
 
-默认决定集合：
+The default decision set is:
 
-- **Accept** — 极罕见；只有所有审稿人都 Recommend Accept 且没有 major/fatal 遗留问题。
-- **Minor Revision** — 没有 major/fatal；文字/格式/澄清级修改。
-- **Major Revision** — 存在 major issue，但编辑/AI 估算所需工作可在 **Elsevier 1 个月（30 天）大修窗口** 内完成。
-- **Reject and Resubmit** — 研究仍有潜力，但所需工作超过 30 天（重跑核心实验、重新收集数据、改变中心主张或重写中心论证）；作者按新稿重新投稿。
-- **Reject** — fatal 缺陷、无潜力、伦理/scope 问题，或修回不值得再走一轮外审。
+- **Accept** — extremely rare; only when all reviewers recommend Accept and no major/fatal issue remains.
+- **Minor Revision** — no major/fatal issue; text/format/clarification-level revision.
+- **Major Revision** — major issues remain, but the editor/AI estimates the required work can be completed within the **Elsevier 1-month (30-day) major-revision window**.
+- **Reject and Resubmit** — the study is salvageable, but the required work exceeds 30 days (new core experiments, new data, a changed central claim, or a rewritten central argument). The author submits a substantially revised version as a new submission.
+- **Reject** — fatal flaw, no potential, ethics/scope problem, or a revision that is not worth a new review round.
 
-Stage 4 的工作量评估（`04_decision_r1/workload_assessment_zh.md`）列出必须完成的工作项、估计人日/周，以及是否在 30 天内。审稿人推荐是输入，不是票数；编辑改判必须在编辑总评中说明理由。
+The Stage 4 workload assessment (`04_decision_r1/workload_assessment_zh.md`) lists the required work items, estimated person-days/weeks and whether the total is within the 30-day window. Reviewer recommendations are inputs, not votes; editor overrides must be explained in the editor summary.
 
-<a id="outputs"></a>
-## 输出
+## Outputs
 
-一次典型 run 会生成：
+A typical run produces:
 
 ```text
 00_intake.md
@@ -286,7 +276,7 @@ Stage 4 的工作量评估（`04_decision_r1/workload_assessment_zh.md`）列出
   desk_decision.json
   screening_en.md / screening_zh.md
   decision_letter_en.md / decision_letter_zh.md (+ .docx)
-  desk_reject_analysis_zh.md (+ .docx，仅 Desk Reject)
+  desk_reject_analysis_zh.md (+ .docx, Desk Reject only)
   submission_file_advisory_en/zh.md (+ .docx)
 02_assignment/
   reviewer_pool.json
@@ -305,71 +295,66 @@ Stage 4 的工作量评估（`04_decision_r1/workload_assessment_zh.md`）列出
   workload_assessment_zh.md
   decision_email.json
   decision_email_en/zh.md (+ .docx)
-05_revision/（可选）
-06_round2/（可选）
-07_final/（可选）
+05_revision/ (optional)
+06_round2/ (optional)
+07_final/ (optional)
 ```
 
-中文决定信与中文决定邮件使用中文标题（`title_zh`）与中文提示字段；审稿人分节保留原意，不按主题合并。
+The Chinese decision letter and decision email use the Chinese title (`title_zh`) and Chinese advisory fields; reviewer sections are preserved verbatim and are not merged by theme.
 
-<a id="configuration"></a>
-## 配置与期刊 pack
+## Configuration and journal packs
 
-每次 run 从目标期刊官方 Aims & Scope 与 Guide for Authors 生成自己的 `journal_pack.json`。从 `assets/journal-packs/_template.json` 开始；不要复用其他期刊的 pack。
+Each run builds its own `journal_pack.json` from the target journal's official Aims & Scope and Guide for Authors. Start from `assets/journal-packs/_template.json`; do not reuse another journal's pack.
 
-主要字段：
+Important pack fields include:
 
-- 期刊身份、ISSN、scope URL、`guide_status`；
-- 影响因子、指标来源/日期、`review_model`、Guide 最低审稿人数；
-- 页数/参考文献/摘要/标题/关键词/highlights 限额；
-- 必备声明、必备章节、参考文献风格、图表要求；
-- `cover_letter_required` 与 `cover_letter_questions`；
-- `submission_file_requirements`；
-- 数据可用性与 GenAI 声明政策。
+- journal identity, ISSN, scope URLs, `guide_status`;
+- impact factor, metric source/date, `review_model`, Guide minimum reviewers;
+- page/reference/abstract/title/keyword/highlights limits;
+- required statements, required sections, reference style, figure requirements;
+- `cover_letter_required` and `cover_letter_questions`;
+- `submission_file_requirements`;
+- data-availability and GenAI declaration policies.
 
-Guide 被 403/SSO/CAPTCHA 拦截时，skill 会使用官方 Shop 页、期刊主页，或在内置浏览器打开同一官方 URL；记录 `guide_status`，不编造规则。
+If the Guide is blocked (403/SSO/CAPTCHA), the skill uses the official shop page, the journal page, or the same official URL in the in-app browser; it records `guide_status` and never invents rules.
 
-<a id="safety"></a>
-## 安全与限制
+## Safety and limitations
 
-- 这是 **模拟与投稿准备工具**，不是真实编辑决定，也不隶属于 Elsevier。
-- “Elsevier” 是其所有者的商标，这里只用于描述被模拟的流程。
-- 审稿人身份、邀请记录、审稿人池与决定均为模拟；不对应任何真实个人。
-- 仓库不包含真实刊名、真实稿件、审稿人身份或投稿数据。
-- 本工具不替代真实编辑、真实同行评审系统或期刊政策。
-- Crossref、出版社页面等外部取据依赖网络，可能被阻断；skill 记录 fallback 与 `unverified` 状态，不编造规则。
-- Stage 3 依赖子代理能力；客户端无法启动 fresh-context 子代理时，skill 会停止，不会在同一上下文写多份审稿意见。
+- This is a **simulation and preparation tool**, not a real editorial decision and not affiliated with Elsevier.
+- “Elsevier” is a trademark of its owner; it is used only to describe the workflow being simulated.
+- Reviewer identities, invitation records, reviewer pools and decisions are simulated; no real person is represented.
+- No real journal names, manuscript files, reviewer identities or submission data are included in the repository.
+- The skill does not replace a real editor, a real peer-review system or a real journal's policies.
+- External retrieval (Crossref, publisher pages) depends on network access and may be blocked; the skill records fallbacks and `unverified` status instead of fabricating rules.
+- Stage 3 requires subagent support. If the client cannot launch fresh-context subagents, the skill stops rather than writing multiple reviews in one context.
 
-<a id="development"></a>
-## 开发与测试
+## Development and tests
 
 ```bash
 python -m unittest discover -s tests -v
 python evaluation/run_evaluation.py evaluation/cases.json --out evaluation/latest.json
 ```
 
-测试覆盖：
+The suite covers:
 
-- 期刊解析与歧义处理；
-- 技术预检（PDF/DOCX/TeX/Markdown、首页 front matter、参考文献、highlights、投稿包、作者一致性）；
-- 初筛决定渲染（桌拒/退回/送审、compliance、硬限额、附加触发点、advisory、Word）；
-- 审稿证据契约（覆盖记录、issue key、反证复核、证据非空、major ≤16）；
-- 冻结后编辑取证审计的校验、渲染与聚合接入；
-- 审稿聚合（推荐分布、事实冲突、R_adj 触发、污染检查）；
-- 双语决定邮件渲染（major/minor、额外需要注意、拒稿重投、中文标题、Word）；
-- 行为评测指标（问题召回、误报、证据完整性）；加 `--enforce` 后，阈值不达标会返回非零退出码。
+- journal resolution and ambiguity handling;
+- technical preflight (PDF/DOCX/TeX/Markdown, front matter, references, highlights, package checks, author consistency);
+- desk decision rendering (Desk Reject / Return / Send, compliance, hard limits, additional triggers, advisory, Word);
+- reviewer evidence contract (coverage, issue keys, countercheck, non-empty evidence, 16-major cap);
+- frozen-review forensic audit validation, rendering, and aggregation integration;
+- review aggregation (recommendation distribution, factual conflicts, R_adj triggers, contamination);
+- bilingual decision email rendering (major/minor, additional notes, Reject and Resubmit, Chinese title, Word);
+- behavioral evaluation metrics for issue recall, false positives, and evidence completeness; add `--enforce` to make the evaluation return nonzero when thresholds fail.
 
-CI 通过 `.github/workflows/tests.yml` 在 Python 3.10 与 3.12 上运行同一套测试。
+CI runs the same suite on Python 3.10 and 3.12 via `.github/workflows/tests.yml`.
 
-<a id="authors"></a>
-## 作者与引用
+## Authors and citation
 
 - **Siyuan Zhao** — 1744929915@QQ.com — [GitHub @siyuan307](https://github.com/siyuan307)
 - **Haiming Li** — lihaiminglanlan@outlook.com — [GitHub @lihaiming116](https://github.com/lihaiming116)
 
-见 [AUTHORS.md](AUTHORS.md) 与 [CITATION.cff](CITATION.cff)。如在学术工作中使用本 skill，请按 `CITATION.cff` 引用。
+See [AUTHORS.md](AUTHORS.md) and [CITATION.cff](CITATION.cff). If you use this skill in academic work, please cite it using the metadata in `CITATION.cff`.
 
-<a id="license"></a>
-## 许可证
+## License
 
-MIT。见 [LICENSE](LICENSE)。
+MIT. See [LICENSE](LICENSE).
