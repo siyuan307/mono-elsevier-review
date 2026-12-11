@@ -11,7 +11,7 @@
 
 这是一个用于 **Elsevier 期刊审稿全流程模拟** 的 skill，面向 Qoder / Claude Code 风格的智能体。它把一篇稿件放进模拟编辑部流水线：期刊解析 → 编辑初筛 → 审稿人配人 → 独立审稿子代理 → 问题级聚合 → 按用户语言生成决定邮件与审稿人报告。
 
-> English introduction: A journal-agnostic **Elsevier desk-screening + external-review simulation skill** for Qoder / Claude Code-style agents. It turns a manuscript into a simulated editorial pipeline: journal resolution → desk screening → reviewer assignment → isolated reviewer agents → issue-level aggregation → bilingual decision email.
+> English introduction: A journal-agnostic **Elsevier desk-screening + external-review simulation skill** for Qoder / Claude Code-style agents. It turns a manuscript into a simulated editorial pipeline: journal resolution → desk screening → reviewer assignment → isolated reviewer agents → issue-level aggregation → adaptive-language decision email and reviewer reports.
 
 ## 目录
 
@@ -57,7 +57,7 @@
 | 审稿人池 | 同 broad field、同水平、同一评审表；顶刊至少 5 份完成报告 |
 | 审稿人隔离 | 每位审稿人在 fresh-context 子代理中运行，只读自己的 packet |
 | 证据契约 | 全文覆盖记录、稳定 issue key、最强反证复核；硬校验证据非空与 major ≤16 |
-| 报告结构 | 主报告：summary/significance/strengths/major（≤16）/questions/rationale；minor 单独放“额外需要注意”文件 |
+| 报告结构 | 主报告：summary/significance/strengths/major（≤16）/questions/rationale；minor 并入同一份单人审稿报告 |
 | 编辑取证审计 | 审稿报告冻结后独立执行七层一致性审计；审计发现不冒充审稿人共识 |
 | 问题级聚合 | 问题矩阵、冲突检测、R_adj 追加、污染检查、编辑审计纳入；不按票数决定 |
 | 决策政策 | Elsevier 大修窗口按 1 个月计；工作量 >30 天 → 拒稿重投；无法挽救 → 拒稿 |
@@ -143,6 +143,7 @@ references/
   elsevier-workflow.md            Elsevier 流程、决定矩阵、周期
   reviewer-pool.md                同质审稿人池、人数规则、JIF 校准
   reviewer-protocol.md            隔离、审稿 prompt、输出、冲突仲裁
+  review-style.md                 反防御性、人类化审稿风格指南
   evidence-audit.md               覆盖记录、反证复核、冻结后编辑取证审计
   output-templates.md             初筛/外审/决定/修回各阶段模板
 scripts/
@@ -152,6 +153,7 @@ scripts/
   aggregate_reviews.py            问题级聚合与冲突报告
   render_desk_decision.py         单语言编辑决定信（Markdown + Word）
   render_review_docs.py           在 md格式/word格式 中生成决定邮件与审稿人报告
+  review_style_lint.py            渲染前的防御性/AI 腔检查闸门
 tests/
   test_*.py                       回归测试
   fixtures/                       合成 fixture 与占位期刊

@@ -55,7 +55,7 @@ The skill is deliberately journal-agnostic: it resolves the target journal onlin
 | Reviewer pool | Same broad field, same reviewer level, same review form; top-tier journals use at least 5 completed reports |
 | Reviewer isolation | Each reviewer runs in a fresh-context subagent and reads only its own packet |
 | Evidence contract | Full-paper coverage ledger, stable issue keys, strongest-counterevidence check, hard validation of evidence and the 16-major cap |
-| Report structure | Main report: summary/significance/strengths/major (≤16)/questions/rationale; minor issues go to a separate “额外需要注意” file |
+| Report structure | Main report: summary/significance/strengths/major (≤16)/questions/rationale; minor issues are merged into the same reviewer report |
 | Editorial audit | Frozen reviews receive a separate seven-layer forensic consistency audit; audit findings are never mislabeled as reviewer consensus |
 | Aggregation | Issue-level matrix, contradiction detection, R_adj adjudication, contamination check, forensic-audit integration; no vote counting |
 | Decision policy | Elsevier major-revision window is 1 month; workload >30 days → Reject and Resubmit; unsalvageable → Reject |
@@ -138,6 +138,7 @@ references/
   elsevier-workflow.md            Elsevier workflow, decision matrix, timelines
   reviewer-pool.md                Homogeneous pool, reviewer count, JIF calibration
   reviewer-protocol.md            Isolation, reviewer prompt, output, conflict adjudication
+  review-style.md                 Anti-defensive, humanized review-style guide
   evidence-audit.md               Coverage, countercheck, frozen-review forensic audit
   output-templates.md             Stage templates for desk/review/decision/revision
 scripts/
@@ -147,6 +148,7 @@ scripts/
   aggregate_reviews.py            Issue-level aggregation and conflict report
   render_desk_decision.py         Single editorial decision in Markdown + Word
   render_review_docs.py           Decision email and reviewer reports in md格式/word格式
+  review_style_lint.py            Blocks assistant/defensive prose before rendering
 tests/
   test_*.py                       Regression tests
   fixtures/                       Synthetic fixtures and placeholder journals
