@@ -15,6 +15,7 @@ import aggregate_reviews as ar  # noqa: E402
 def make_issue(issue_id, dimension="statistics", severity="major", claim="Evidence is missing.", evidence="The claim is not supported by the reported results."):
     return {
         "id": issue_id,
+        "issue_key": issue_id.lower().replace("_", "-"),
         "type": "missing_specification",
         "dimension": dimension,
         "severity": severity,
@@ -22,6 +23,12 @@ def make_issue(issue_id, dimension="statistics", severity="major", claim="Eviden
         "location": {"section": "3.2", "page": 7},
         "context": "The central claim depends on this evidence.",
         "evidence": evidence,
+        "countercheck": {
+            "strongest_counterevidence": "The appendix and table captions were checked for a direct answer.",
+            "location": {"section": "Appendix"},
+            "result": "confirmed",
+            "notes": "No supplied passage resolves the missing evidence.",
+        },
         "affected_claims": ["C1"],
         "requested_action": "Provide the missing evidence or weaken the claim.",
         "confidence": 4,
@@ -46,6 +53,14 @@ def make_review(reviewer_id, recommendation="Major Revision", summary=None, issu
             }
         ],
         "significance_novelty": "The contribution is incremental relative to the nearest cited work.",
+        "coverage": {
+            "whole_paper_read": True,
+            "sections": [
+                "Abstract", "Introduction", "Methods", "Results",
+                "Discussion", "Conclusion", "References", "Appendix",
+            ],
+            "limitations": [],
+        },
         "strengths": [{"claim": "The problem is relevant.", "evidence": "Section 1"}],
         "issues": issues or [],
         "questions": ["Can the authors report the missing ablation?"],
@@ -72,11 +87,14 @@ def write_reviews(directory, reviews):
         path.write_text(json.dumps(review, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def run_aggregate(review_dir, out_dir):
+def run_aggregate(review_dir, out_dir, audit_path=None, expected_rc=0):
+    args = [str(review_dir), "--out", str(out_dir), "--journal", "JOURNAL_PLACEHOLDER", "--level", "L3"]
+    if audit_path is not None:
+        args.extend(["--audit", str(audit_path)])
     with contextlib.redirect_stdout(io.StringIO()):
-        rc = ar.main([str(review_dir), "--out", str(out_dir), "--journal", "JOURNAL_PLACEHOLDER", "--level", "L3"])
-    if rc != 0:
-        raise AssertionError(f"aggregate returned {rc}")
+        rc = ar.main(args)
+    if rc != expected_rc:
+        raise AssertionError(f"aggregate returned {rc}, expected {expected_rc}")
     return json.loads((Path(out_dir) / "contradiction_report.json").read_text(encoding="utf-8"))
 
 
@@ -123,11 +141,14 @@ class AggregateReviewTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             review_dir = Path(tmp) / "round1"
             review_dir.mkdir()
+            missing = make_issue("R1-M1", claim="The ablation study is missing.")
+            present = make_issue("R2-M1", claim="The ablation study is present in Table 3.")
+            missing["issue_key"] = present["issue_key"] = "missing-ablation"
             write_reviews(
                 review_dir,
                 [
-                    make_review("R1", issues=[make_issue("R1-M1", claim="The ablation study is missing.")]),
-                    make_review("R2", issues=[make_issue("R2-M1", claim="The ablation study is present in Table 3.")]),
+                    make_review("R1", issues=[missing]),
+                    make_review("R2", issues=[present]),
                     make_review("R3", issues=[]),
                 ],
             )
@@ -141,11 +162,14 @@ class AggregateReviewTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             review_dir = Path(tmp) / "round1"
             review_dir.mkdir()
+            missing = make_issue("R1-M1", severity="fatal", claim="The ablation study is missing.")
+            present = make_issue("R2-M1", claim="The ablation study is present in Table 3.")
+            missing["issue_key"] = present["issue_key"] = "missing-ablation"
             write_reviews(
                 review_dir,
                 [
-                    make_review("R1", issues=[make_issue("R1-M1", severity="fatal", claim="The ablation study is missing.")]),
-                    make_review("R2", issues=[make_issue("R2-M1", claim="The ablation study is present in Table 3.")]),
+                    make_review("R1", issues=[missing]),
+                    make_review("R2", issues=[present]),
                     make_review("R3", issues=[]),
                 ],
             )
@@ -223,6 +247,203 @@ class AggregateReviewTests(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
                 rc = ar.main([str(review_dir), "--out", str(Path(tmp) / "aggregation")])
             self.assertEqual(rc, 2)
+
+    def test_aggregation_requires_minimum_completed_reviews(self):
+        cases = [("L3", 2), ("L5", 4)]
+        for level, count in cases:
+            with self.subTest(level=level, count=count), tempfile.TemporaryDirectory() as tmp:
+                review_dir = Path(tmp) / "round1"
+                review_dir.mkdir()
+                reviews = [make_review(f"R{index}") for index in range(1, count + 1)]
+                for review in reviews:
+                    review["reviewer_level"] = level
+                write_reviews(review_dir, reviews)
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    rc = ar.main([str(review_dir), "--out", str(Path(tmp) / "aggregation")])
+                self.assertEqual(rc, 2)
+
+    def test_aggregation_rejects_mixed_pool_metadata(self):
+        cases = [
+            ("reviewer_level", "L4"),
+            ("manuscript_version", "v2"),
+            ("journal", "OTHER_JOURNAL"),
+        ]
+        for field, value in cases:
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as tmp:
+                review_dir = Path(tmp) / "round1"
+                review_dir.mkdir()
+                reviews = [make_review(f"R{index}") for index in range(1, 4)]
+                reviews[1][field] = value
+                write_reviews(review_dir, reviews)
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    rc = ar.main([str(review_dir), "--out", str(Path(tmp) / "aggregation")])
+                self.assertEqual(rc, 2)
+
+    def test_validator_covers_every_schema_required_field(self):
+        schema = json.loads((ROOT / "assets" / "reviewer-output.schema.json").read_text(encoding="utf-8"))
+        for field in schema["required"]:
+            with self.subTest(field=field):
+                review = make_review("R1")
+                review.pop(field)
+                errors = ar.validate_review(review, "reviewer1.json")
+                self.assertTrue(any(f"missing field {field}" in error for error in errors))
+
+    def test_validator_rejects_invalid_contract_types(self):
+        review = make_review("R1")
+        review["reviewer_level"] = "L9"
+        review["strengths"] = {}
+        review["questions"] = "none"
+        errors = ar.validate_review(review, "reviewer1.json")
+        self.assertTrue(any("reviewer_level" in error for error in errors))
+        self.assertTrue(any("strengths" in error for error in errors))
+        self.assertTrue(any("questions" in error for error in errors))
+
+    def test_validator_checks_nested_contract_types(self):
+        review = make_review("R1", issues=[make_issue("R1-M1")])
+        review["central_claims"] = [123]
+        review["strengths"] = [{"claim": "Relevant", "evidence": 7}]
+        review["questions"] = [False]
+        review["acceptance_case"] = [None]
+        review["rejection_case"] = [{}]
+        review["self_check"] = {}
+        review["issues"][0]["id"] = 7
+        review["issues"][0]["decision_critical"] = "yes"
+        review["confidence"] = True
+        errors = ar.validate_review(review, "reviewer1.json")
+        for field in (
+            "central_claims", "strengths", "questions", "acceptance_case",
+            "rejection_case", "self_check", "id", "decision_critical", "confidence",
+        ):
+            with self.subTest(field=field):
+                self.assertTrue(any(field in error for error in errors))
+
+    def test_validator_returns_errors_for_unhashable_values(self):
+        review = make_review("R1", issues=[make_issue("R1-M1")])
+        review["reviewer_level"] = []
+        review["recommendation"] = []
+        review["issues"][0]["severity"] = []
+        review["issues"][0]["dimension"] = {}
+        review["issues"][0]["type"] = []
+        errors = ar.validate_review(review, "reviewer1.json")
+        self.assertTrue(errors)
+        self.assertTrue(ar.validate_review([], "reviewer1.json"))
+
+    def test_validator_checks_location_and_limitation_types(self):
+        review = make_review("R1", issues=[make_issue("R1-M1")])
+        review["issues"][0]["location"]["section"] = []
+        review["issues"][0]["countercheck"]["location"]["section"] = {}
+        review["coverage"]["limitations"] = [False]
+        errors = ar.validate_review(review, "reviewer1.json")
+        self.assertTrue(any("location.section" in error for error in errors))
+        self.assertTrue(any("countercheck.location.section" in error for error in errors))
+        self.assertTrue(any("limitations" in error for error in errors))
+
+    def test_full_coverage_ledger_is_required(self):
+        broken = make_review("R1")
+        broken.pop("coverage")
+        errors = ar.validate_review(broken, "reviewer1.json")
+        self.assertTrue(any("coverage" in error for error in errors))
+
+    def test_major_issue_requires_countercheck(self):
+        issue = make_issue("R1-M1")
+        issue.pop("countercheck")
+        review = make_review("R1", issues=[issue])
+        errors = ar.validate_review(review, "reviewer1.json")
+        self.assertTrue(any("countercheck" in error for error in errors))
+
+    def test_issue_key_is_required_and_unique(self):
+        issue = make_issue("R1-M1")
+        issue.pop("issue_key")
+        review = make_review("R1", issues=[issue])
+        errors = ar.validate_review(review, "reviewer1.json")
+        self.assertTrue(any("issue_key" in error for error in errors))
+
+        duplicate = make_issue("R1-M2")
+        duplicate["issue_key"] = "r1-m1"
+        review = make_review("R1", issues=[make_issue("R1-M1"), duplicate])
+        errors = ar.validate_review(review, "reviewer1.json")
+        self.assertTrue(any("duplicate issue_key" in error for error in errors))
+
+    def test_same_issue_key_clusters_despite_different_wording(self):
+        left = make_issue("R1-M1", claim="The ablation is absent.", evidence="Table 2 lacks the component removal.")
+        right = make_issue("R2-M1", claim="No component-wise comparison is supplied.", evidence="The results omit the required decomposition.")
+        left["issue_key"] = right["issue_key"] = "missing-ablation"
+        clusters = ar.cluster_issues([make_review("R1", issues=[left]), make_review("R2", issues=[right])])
+        self.assertEqual(len(clusters), 1)
+        self.assertEqual(len(clusters[0]["issues"]), 2)
+
+    def test_different_issue_keys_do_not_merge_by_identical_wording(self):
+        left = make_issue("R1-M1", claim="The ablation is absent.", evidence="Table 2 lacks the component removal.")
+        right = make_issue("R2-M1", claim="The ablation is absent.", evidence="Table 2 lacks the component removal.")
+        left["issue_key"] = "missing-ablation"
+        right["issue_key"] = "missing-baseline"
+        clusters = ar.cluster_issues([make_review("R1", issues=[left]), make_review("R2", issues=[right])])
+        self.assertEqual(len(clusters), 2)
+
+    def test_issue_evidence_must_be_non_empty(self):
+        issue = make_issue("R1-M1", evidence="   ")
+        review = make_review("R1", issues=[issue])
+        errors = ar.validate_review(review, "reviewer1.json")
+        self.assertTrue(any("evidence must be non-empty" in error for error in errors))
+
+    def test_major_issue_count_is_capped(self):
+        issues = [make_issue(f"R1-M{index}") for index in range(1, 18)]
+        review = make_review("R1", issues=issues)
+        errors = ar.validate_review(review, "reviewer1.json")
+        self.assertTrue(any("at most 16" in error for error in errors))
+
+    def test_blocking_audit_is_included_in_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            review_dir = Path(tmp) / "round1"
+            review_dir.mkdir()
+            write_reviews(review_dir, [make_review(f"R{index}", issues=[make_issue(f"R{index}-M1")]) for index in range(1, 4)])
+            audit_path = ROOT / "tests" / "fixtures" / "forensic_audit.json"
+            report = run_aggregate(review_dir, Path(tmp) / "aggregation", audit_path=audit_path, expected_rc=3)
+            self.assertTrue(report["forensic_audit"]["blocking"])
+            self.assertTrue(report["decision_blocked"])
+            self.assertEqual(report["forensic_audit"]["findings"][0]["audit_id"], "AUD-01")
+            self.assertEqual(report["decision_hint"]["recommended"], "Editor audit review required")
+
+    def test_journal_override_cannot_bypass_audit_binding(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            review_dir = Path(tmp) / "round1"
+            review_dir.mkdir()
+            write_reviews(review_dir, [make_review(f"R{index}") for index in range(1, 4)])
+            audit = json.loads((ROOT / "tests" / "fixtures" / "forensic_audit.json").read_text(encoding="utf-8"))
+            audit["journal"] = "WRONG_JOURNAL"
+            audit_path = Path(tmp) / "forensic_audit.json"
+            audit_path.write_text(json.dumps(audit, ensure_ascii=False), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                rc = ar.main([
+                    str(review_dir), "--out", str(Path(tmp) / "aggregation"),
+                    "--journal", "WRONG_JOURNAL", "--level", "L3",
+                    "--audit", str(audit_path),
+                ])
+            self.assertEqual(rc, 2)
+
+    def test_audit_must_match_review_binding(self):
+        base_audit = json.loads((ROOT / "tests" / "fixtures" / "forensic_audit.json").read_text(encoding="utf-8"))
+        cases = [
+            ("round", "round2"),
+            ("manuscript_version", "v2"),
+            ("journal", "OTHER_JOURNAL"),
+        ]
+        for field, value in cases:
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as tmp:
+                review_dir = Path(tmp) / "round1"
+                review_dir.mkdir()
+                write_reviews(review_dir, [make_review(f"R{index}") for index in range(1, 4)])
+                audit = dict(base_audit)
+                audit[field] = value
+                audit_path = Path(tmp) / "forensic_audit.json"
+                audit_path.write_text(json.dumps(audit, ensure_ascii=False), encoding="utf-8")
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    rc = ar.main([
+                        str(review_dir), "--out", str(Path(tmp) / "aggregation"),
+                        "--journal", "JOURNAL_PLACEHOLDER", "--level", "L3",
+                        "--audit", str(audit_path),
+                    ])
+                self.assertEqual(rc, 2)
 
 
 if __name__ == "__main__":

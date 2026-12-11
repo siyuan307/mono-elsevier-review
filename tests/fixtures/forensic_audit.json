@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "journal": "JOURNAL_PLACEHOLDER",
+  "round": "round1",
+  "manuscript_version": "v1",
+  "reviewer_reports_frozen": true,
+  "coverage": [
+    {"layer": "arithmetic", "status": "finding", "notes": "One total was recomputed."},
+    {"layer": "metric_bounds", "status": "passed", "notes": "All reported metrics are in bounds."},
+    {"layer": "prose_table_figure", "status": "finding", "notes": "One ranking claim was compared with Table 3."},
+    {"layer": "aggregation_unit", "status": "not_assessable", "notes": "Raw unit-level data were not supplied."},
+    {"layer": "provenance_leakage", "status": "passed", "notes": "No leakage was identified from the supplied split description."},
+    {"layer": "dispersion_sensitivity", "status": "passed", "notes": "No dispersion anomaly was identified."},
+    {"layer": "reproducibility", "status": "not_assessable", "notes": "Code and run artifacts were not supplied."}
+  ],
+  "findings": [
+    {
+      "audit_id": "AUD-01",
+      "layer": "arithmetic",
+      "status": "confirmed_internal_error",
+      "blocking": true,
+      "location": "Table 3; Results 4.1",
+      "claim_pointer": "Method A is best at every threshold.",
+      "evidence_pointer": "Table 3, thresholds 0.6 and 0.7",
+      "check": "Recomputed the rank order at all reported thresholds.",
+      "result": "Method B is lower than Method A at two thresholds.",
+      "impact": "The narrative ranking claim contradicts the table.",
+      "resolution_test": "Correct the ranking statement and recheck downstream interpretations.",
+      "reviewer_overlap": []
+    },
+    {
+      "audit_id": "AUD-02",
+      "layer": "prose_table_figure",
+      "status": "confirmed_internal_error",
+      "blocking": false,
+      "location": "Abstract; Table 3",
+      "claim_pointer": "The method is best on every dataset.",
+      "evidence_pointer": "Abstract sentence 2; Table 3 final column",
+      "check": "Compared the abstract ranking with the table values.",
+      "result": "The table shows a different ordering on one dataset.",
+      "impact": "The abstract overstates the result.",
+      "resolution_test": "Correct the abstract ranking and recheck the conclusion.",
+      "reviewer_overlap": []
+    }
+  ],
+  "limitations": ["Raw data were not supplied."]
+}

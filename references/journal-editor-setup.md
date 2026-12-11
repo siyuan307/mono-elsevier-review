@@ -36,7 +36,7 @@
 | 页数/字数上限 | `limits.pages_max` |
 | 参考文献上限/风格 | `limits.references_max` / `reference_style` |
 | 图表 DPI/格式/颜色 | `figure_requirements` |
-| 必填声明 | `required_statements` |
+| 声明要求 | `required_statements`；利益冲突声明为正式投稿必交，其余声明在初筛中只作建议/特别注意 |
 | 必备章节（如 Limitations） | `required_sections` |
 | Cover letter | `cover_letter_required` |
 | 补充材料政策 | `supplementary_policy` |

@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "journal": "<journal full name>",
+  "round": "<round1|round2>",
+  "manuscript_version": "<version>",
+  "reviewer_reports_frozen": true,
+  "coverage": [
+    {"layer": "arithmetic", "status": "finding", "notes": "<what was checked>"},
+    {"layer": "metric_bounds", "status": "passed", "notes": "<what was checked>"},
+    {"layer": "prose_table_figure", "status": "passed", "notes": "<what was checked>"},
+    {"layer": "aggregation_unit", "status": "passed", "notes": "<what was checked>"},
+    {"layer": "provenance_leakage", "status": "passed", "notes": "<what was checked>"},
+    {"layer": "dispersion_sensitivity", "status": "passed", "notes": "<what was checked>"},
+    {"layer": "reproducibility", "status": "passed", "notes": "<what was checked>"}
+  ],
+  "findings": [
+    {
+      "audit_id": "AUD-01",
+      "layer": "arithmetic",
+      "status": "confirmed_internal_error",
+      "blocking": true,
+      "location": "<section/page/table/figure>",
+      "claim_pointer": "<claim affected>",
+      "evidence_pointer": "<exact evidence>",
+      "check": "<deterministic check performed>",
+      "result": "<observed result>",
+      "impact": "<why it matters>",
+      "resolution_test": "<what would close the finding>",
+      "reviewer_overlap": []
+    }
+  ],
+  "limitations": []
+}

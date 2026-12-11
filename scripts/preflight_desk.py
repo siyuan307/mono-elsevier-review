@@ -44,6 +44,11 @@ CITE_RANGE_CONTEXT = re.compile(
 )
 
 DEFAULT_REQUIRED = ["data_availability", "conflict_of_interest", "funding"]
+ADVISORY_SECTION_KEYWORDS = (
+    "data availability", "code availability", "conflict", "competing",
+    "funding", "acknowledg", "author contributions", "credit", "ethics",
+    "ai use", "declaration",
+)
 _LEFTOVER_WORDS = ("TO" + "DO", "TB" + "D", "FIX" + "ME", "XX" + "X")
 STATEMENT_PATTERNS = {
     "data_availability": r"data availability|availability of data|data and code availability|数据(可得性|可用性|获取)",
@@ -746,15 +751,15 @@ def submission_file_findings(pkg: Package, pack: dict, doc: Doc) -> list[Finding
     if not pkg.files:
         return findings
     if req.get("author_agreement_required") and "author_agreement" not in pkg.files:
-        findings.append(Finding("SUBMISSION-FILES", "FLAG", "未提供 Author Agreement。", "submission package", "真实投稿需全体作者签署。"))
+        findings.append(Finding("SUBMISSION-FILES", "INFO", "未提供 Author Agreement；建议正式投稿前按期刊流程签署。", "submission package", "建议准备全体作者签署的 Author Agreement。"))
     if "declarations" not in pkg.files and req.get("declaration_files"):
-        findings.append(Finding("SUBMISSION-FILES", "FLAG", "未提供 declarations/competing interests 文件。", "submission package", "按 Guide 完成 declarations tool。"))
+        findings.append(Finding("SUBMISSION-FILES", "FLAG", "未提供 declarations/利益冲突声明；正式投稿必须提交，初筛继续。", "submission package", "正式投稿前必须补利益冲突声明；若已在稿件中提供，请确认投稿系统一致。"))
     if "credit" not in pkg.files:
-        findings.append(Finding("SUBMISSION-FILES", "FLAG", "未提供 CRediT author statement。", "submission package", "补 CRediT。"))
+        findings.append(Finding("SUBMISSION-FILES", "INFO", "未提供 CRediT author statement；建议正式投稿前准备。", "submission package", "建议补 CRediT 作者贡献声明。"))
     if pkg.author_agreement and re.search(r"signed by all authors", pkg.author_agreement, re.I) and not re.search(
         r"(signature|signed\s*:|/s/)", pkg.author_agreement, re.I
     ):
-        findings.append(Finding("SUBMISSION-FILES", "FLAG", "Author Agreement 未检测到签名。", "author agreement", "全体作者签署。"))
+        findings.append(Finding("SUBMISSION-FILES", "INFO", "Author Agreement 未检测到签名；建议正式投稿前完成签署。", "author agreement", "建议完成全体作者签署。"))
     return findings
 
 
@@ -937,6 +942,11 @@ def run_checks(
             found = bool(re.search(re.escape(section), package_text(pkg), re.I))
         if found:
             add("SECTION", "INFO", f"稿件正文未含「{section}」，但在单独投稿文件中找到；确保投稿系统与稿件一致。", "submission package", "")
+        elif any(keyword in lower for keyword in ADVISORY_SECTION_KEYWORDS):
+            if "conflict" in lower or "competing" in lower:
+                add("SECTION", "FLAG", f"未识别到「{section}」；正式投稿必须提交利益冲突声明，初筛继续。", "", "正式投稿前必须补利益冲突声明。")
+            else:
+                add("SECTION", "INFO", f"未识别到「{section}」；建议正式投稿前按期刊 Guide 补充。", "", "建议补充该章节/声明；初筛不因此阻断或桌拒。")
         else:
             add("SECTION", "FLAG" if pkg.files else "FAIL", f"缺少期刊要求章节：{section}", "", "按 Guide for Authors 补章节或在投稿系统中声明。")
 
@@ -976,10 +986,12 @@ def run_checks(
         if text_has_statement(package_text(pkg), key):
             add("STMT", "INFO", f"声明 {key} 在单独投稿文件中找到；确保投稿系统与稿件一致。", "submission package", "")
             continue
-        if key in pack_required:
-            add("STMT", "FAIL", f"缺少期刊要求的声明：{key}", "", f"补 {key} 声明。")
+        if key == "conflict_of_interest":
+            add("STMT", "FLAG", "未识别到利益冲突声明；正式投稿必须提交，初筛继续。", "", "正式投稿前必须补利益冲突声明；若已在 declarations 中提供，请确保投稿系统一致。")
+        elif key in pack_required:
+            add("STMT", "INFO", f"未识别到声明：{key}；建议正式投稿前按期刊 Guide 补充。", "", f"建议补 {key} 声明；初筛不因此阻断或桌拒。")
         elif key in DEFAULT_REQUIRED:
-            add("STMT", "FLAG", f"未识别到常见声明：{key}", "", f"补 {key} 声明（按期刊要求）。")
+            add("STMT", "INFO", f"未识别到常见声明：{key}；建议正式投稿前按期刊要求补充。", "", f"建议补 {key} 声明；初筛不因此阻断或桌拒。")
         elif key == "ai_use_disclosure":
             policy = str(pack.get("genai_declaration_policy") or "").lower()
             conditional = any(x in policy for x in ("if applicable", "if used", "when used", "when generative", "required_if_used"))
@@ -987,7 +999,7 @@ def run_checks(
             if conditional and not ai_hint:
                 add("STMT", "INFO", "未检测到 AI 使用迹象；GenAI 声明按适用性处理（未使用则无需声明）。", "", "如实际使用，按期刊政策补声明。")
             else:
-                add("STMT", "FLAG", "未识别到生成式 AI 使用声明；若使用了 AI 工具，按期刊政策补充。", "", "按期刊 AI 政策补声明。")
+                add("STMT", "INFO", "未识别到生成式 AI 使用声明；建议正式投稿前确认是否使用，并按期刊政策补充。", "", "建议核对 AI 使用情况；初筛不因此阻断或桌拒。")
         elif key == "ethics_approval":
             add("STMT", "INFO", "未识别到伦理批准声明；若涉及人/动物研究，必须补充。", "", "按适用性补伦理声明。")
 

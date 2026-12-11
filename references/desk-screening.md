@@ -12,16 +12,17 @@
 | 文件 | 要求 | 说明 |
 |---|---|---|
 | **manuscript** | 必需 | 主稿 PDF / DOCX / TeX / Markdown |
-| **abstract** | 必需 | 独立文件，或确认已包含在主稿中 |
-| **highlights** | 多数 Elsevier 期刊要求 | 3–5 条，通常每条 ≤85 字符 |
-| **cover letter** | 建议/按刊要求 | novelty、fit、未一稿多投 |
-| **title page / 作者信息** | 单盲必需 | 双盲提供匿名版 |
-| **figures / tables** | 若与主稿分开 | 单独文件或压缩包 |
-| **supplementary** | 如有 | 补充材料、数据集、代码 |
-| **declarations** | 按刊要求 | funding / COI / data & code / ethics / AI use / author contributions |
+| **abstract** | 建议 | 已包含在主稿中则不单独索要；缺失不阻断 |
+| **highlights** | 建议/按刊要求 | 3–5 条，通常每条 ≤85 字符；缺失只标记 |
+| **cover letter** | 建议/按刊要求 | novelty、fit、未一稿多投；缺失不阻断 |
+| **title page / 作者信息** | 建议/随稿件提供 | 单盲可随稿件；双盲提供匿名版 |
+| **figures / tables** | 建议 | 与主稿分开且影响判断时提供 |
+| **supplementary** | 建议 | 有补充材料、数据集或代码时提供 |
+| **declarations** | 利益冲突声明正式投稿必须提交；初筛缺失只标记 | funding / data & code / ethics / AI use / author contributions 等其余声明全部作为建议与特别注意，不强制、不阻断、不桌拒 |
 
 - 若触发消息已提供文件，直接列“已收到/仍缺”清单，不重复索要。
-- 缺失 `abstract` / `highlights` 先记录；除非 journal pack 明确设为必需，否则 preflight 只报 FLAG，不阻塞。
+- 缺失 `abstract` / `highlights` / `cover letter` 等只记录并在建议中提醒，不阻塞初筛。
+- 利益冲突声明是正式投稿必交项；缺失时 preflight 只标 FLAG，初筛继续，并必须在报告和 Real Submission File Advisory 中提醒“正式投稿必须提交”。其余 declarations 项目一律作为建议/特别注意。
 - 记录到 `00_intake.md` 的 `## Desk Screening Input`：开关、文件路径、缺失项、用户说明。
 - 初筛完成后先向用户报告；`Send for Review` 必须经 Stage 1.5 用户确认后才能进入审稿人审稿，不得自动送审。
 - 跳过：记录 `desk_screening: skipped`，不生成 Desk Decision；先报告已跳过初筛并询问是否进入审稿人审稿，用户确认后才进入 Stage 2。
@@ -70,12 +71,12 @@ python scripts/preflight_desk.py <manuscript> \
 | `REF-COUNT` | 参考文献条目解析置信度；PDF/多行文献按行计数时提示人工核对 | FLAG |
 | `AUTHOR-CONSISTENCY` | 稿件作者块与 CRediT 名单是否一致（启发式） | FLAG |
 | `COVER-Q` | cover letter 是否逐项回答 pack 的强制问题 | FLAG / INFO |
-| `SUBMISSION-FILES` | 投稿包是否含 cover letter / declarations / CRediT / author agreement；Agreement 是否签名 | FLAG / INFO |
+| `SUBMISSION-FILES` | 投稿包是否含 cover letter / declarations / CRediT / author agreement；Agreement 是否签名 | 缺利益冲突声明 FLAG；其余 INFO 建议 |
 | `SOURCE-FORMAT` | 输入格式只作审阅；真实投稿源文件要求另出 advisory，不判拒稿 | INFO |
 | `METRICS` | JIF 已记录但缺年份/来源日期 | INFO |
 | `HARD-LIMIT` | 汇总所有已确认的硬性限额超标（页数/参考文献/摘要/标题/关键词/highlights），可直接作为 `hard_limit` 桌拒主因 | FAIL |
 | `FIG-TABLE` | 图/表题注数量、编号连续性、正文是否引用 | FLAG / INFO |
-| `STMT` | 数据/代码可用性、利益冲突、基金、伦理、AI 使用、作者贡献 | FAIL（pack 指定必填）/ FLAG（默认） |
+| `STMT` | 数据/代码可用性、利益冲突、基金、伦理、AI 使用、作者贡献 | 缺利益冲突声明 FLAG；其余 INFO 建议 |
 | `ANON` | 双盲时作者信息、邮箱、个人链接、致谢、基金、文件元数据 | FAIL / FLAG |
 | `LEFTOVER` | 未清理标记（TO-DO、TBD、FIXME）/占位符、修订痕迹、批注 | FLAG |
 | `LEN` | 页数、总词数、摘要词数；与 pack 限额比较 | FAIL / INFO |
@@ -85,10 +86,10 @@ python scripts/preflight_desk.py <manuscript> \
 
 ### 2.3 严重度语义
 
-- `FAIL`：确定的技术/合规硬伤。纯技术/排版/篇幅类（缺关键词、字符超限、章节格式）通常 `Return to Author`；**期刊 Guide 明文要求且明确可能因缺失桌拒的强制披露、作者信息不一致、投稿材料互相矛盾**，按 `compliance` 或 `ethics` 处理，可直接 `Desk Reject`。不可修复或诚信类（伪造、重复投稿、身份泄露且无法匿名化）通常 `Desk Reject`。
+- `FAIL`：确定的技术硬伤或已核实诚信问题。纯技术/排版/篇幅类通常 `Return to Author`；伪造、重复投稿、已核实作者身份/贡献矛盾、身份泄露且无法匿名化等可按 `compliance` / `ethics` 处理。**缺声明、缺 CRediT、缺 Author Agreement 等文件缺失本身不得作为 Desk Reject 理由。**
 - **输入格式不判 FAIL**：PDF / DOCX / TeX / MD / TXT 均可作为审阅输入；PDF 只出 `SOURCE-FORMAT` INFO，真实投稿的源文件要求写入 Real Submission File Advisory。
-- **包级声明**：`SECTION` / `STMT` 在单独投稿文件（declarations / CRediT / data statement）中找到时记 INFO，不要求稿件内重复；但真实投稿必须确保系统与稿件一致。找不到才按 pack 要求报 FAIL/FLAG。
-- `AUTHOR-CONSISTENCY` / `COVER-Q` / `SUBMISSION-FILES` 是启发式：FLAG 需编辑核对；确认后的证据再写入 `compliance` / `ethics` 理由，不能把脚本猜测直接当桌拒结论。
+- **包级声明**：利益冲突声明是正式投稿必交项；缺失只标 FLAG，初筛继续，并提醒正式投稿必须提交。其余声明在单独文件或稿件中找到时记 INFO；缺失一律作为建议/特别注意，不阻断、不桌拒。
+- `AUTHOR-CONSISTENCY` / `COVER-Q` / `SUBMISSION-FILES` 是启发式：FLAG 需编辑核对；只有已核实的身份/贡献矛盾或诚信问题才写入 `compliance` / `ethics`，不能把脚本猜测或文件缺失直接当桌拒结论。
 - `FLAG`：需要编辑人工确认的疑点；不得直接当 FAIL。
 - `INFO`：统计信息。
 - `SKIP`：脚本无法可靠检查；必须在 `screening_zh.md` 里人工补查，禁止写成 PASS。
@@ -150,7 +151,7 @@ python scripts/preflight_desk.py <manuscript> \
 |---|---|---|---|
 | 纯技术/排版 FAIL 且可修复（非硬限额：缺关键词字段、格式） | 任意 | — | `Return to Author`（不送外审） |
 | **硬限额 FAIL**（页数/参考文献/摘要/标题/关键词/highlights 超限） | 任意 | — | **`Desk Reject`（`hard_limit`）；不分刊级，直接拒稿** |
-| FAIL 且为 Guide 强制披露/作者信息/投稿材料不合规 | 任意 | — | `Desk Reject`（`compliance` / `ethics`）；Guide 明文写明缺失可桌拒时优先 |
+| 已核实作者身份/贡献矛盾、伪造或其他诚信问题 | 任意 | — | `Desk Reject`（`compliance` / `ethics`）；缺声明/缺文件不适用 |
 | FAIL 不可修复或诚信问题 | 任意 | — | `Desk Reject` |
 | 通过 | out-of-scope | — | `Desk Reject`（scope）+ 转投方向 |
 | 通过 | in-scope / adjacent | novelty 不足（有证据） | `Desk Reject`（novelty） |
@@ -174,7 +175,7 @@ python scripts/preflight_desk.py <manuscript> \
 - 不得用脚本结果代替编辑判断；脚本只负责技术项。
 - 决定前把 Decision Ledger 给用户确认；用户确认后才生成决定信/送审通知。
 - 桌拒理由从 `desk-decision-reasons.md` 的理由库选：主因 1 个 + 次因最多 2 个；不写死 novelty；`format` 单独出现只能 `Return to Author`。
-- **强制披露/作者信息/投稿材料不合规**：Guide 明文要求且缺失、互相矛盾，或 Guide 写明可因缺失桌拒时，用 `compliance` 作主因（作者名单/贡献声明不一致可加 `ethics`）；不要降级为 `format` 退回。
+- **声明与文件缺失**：利益冲突声明缺失只标 FLAG 并提醒正式投稿必须提交；其余声明、CRediT、Author Agreement、cover letter、highlights 等缺失全部进入建议，不阻断、不桌拒。只有已核实的作者身份/贡献矛盾或诚信问题才用 `compliance` / `ethics` 作主因。
 - **硬性限额不分刊级**：页数、参考文献、摘要词数、标题字符、关键词数量、highlights 条数/字符等高置信超标时，用 `hard_limit` 作主因直接 Desk Reject；不得因“可修复”改为 Return to Author。
 - **全部触发点写全**：`reasons` 之外的其他已核实立即拒稿触发点写入 `additional_triggers`；决定信 EN/ZH 与桌拒分析必须逐条列出全部触发点，不得只写主因或只列前三项。
 - **Real Submission File Advisory**：每个 Desk Decision（Desk Reject / Return / Send）都必须生成 `submission_file_advisory_en.md` + `_zh.md`，并在决定信与中文分析中加入提示；写明哪些输入格式不能用于真实投稿、真实投稿需要哪些文件。该提示是输出层清单，不进入 `reasons`。

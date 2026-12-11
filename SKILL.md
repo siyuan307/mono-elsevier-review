@@ -1,6 +1,6 @@
 ---
 name: mono-elsevier-review
-description: Elsevier 期刊审稿全流程模拟与预审：编辑初筛（desk reject/退回/送外审，硬限额不分刊级直拒）、按期刊 Guide 与影响因子建立同质审稿人池（非顶刊首轮最少 3 人、顶刊至少 5 人）、独立子代理外审（主报告 major ≤16，minor 单独“额外需要注意”）、结构化问题级聚合与冲突追加、汇总决定（大修/小修/拒稿/拒稿重投；Elsevier 大修窗口按 1 个月，AI 估算工作量超期走拒稿重投）、修回 point-by-point response 与再送审。初筛与外审分阶段：初筛完成后先报告，送审需用户确认。用于用户想模拟 Elsevier 审稿、投稿前压力测试、虚拟审稿人、写审稿报告/决定信，或拿到真实审稿意见后写回复信。启动时先交互询问意向期刊，支持全名/缩写/模糊匹配与多候选消歧。触发词：Elsevier 审稿、爱斯维尔审稿、模拟审稿、预审、送审、大修、小修、拒稿、拒稿重投、审稿意见回复、response letter。
+description: Elsevier 期刊审稿全流程模拟与预审：编辑初筛（desk reject/退回/送外审，硬限额不分刊级直拒）、按期刊 Guide 与影响因子建立同质审稿人池（非顶刊首轮最少 3 人、顶刊至少 5 人）、独立子代理外审（主报告 major ≤16，minor 单独“额外需要注意”）、结构化问题级聚合、冻结后编辑取证审计与冲突追加、汇总决定（大修/小修/拒稿/拒稿重投；Elsevier 大修窗口按 1 个月，AI 估算工作量超期走拒稿重投）、修回 point-by-point response 与再送审。初筛与外审分阶段：初筛完成后先报告，送审需用户确认。用于用户想模拟 Elsevier 审稿、投稿前压力测试、虚拟审稿人、写审稿报告/决定信，或拿到真实审稿意见后写回复信。启动时先交互询问意向期刊，支持全名/缩写/模糊匹配与多候选消歧。触发词：Elsevier 审稿、爱斯维尔审稿、模拟审稿、预审、送审、大修、小修、拒稿、拒稿重投、审稿意见回复、response letter。
 ---
 
 # Elsevier 审稿全流程模拟
@@ -60,18 +60,19 @@ description: Elsevier 期刊审稿全流程模拟与预审：编辑初筛（desk
 | 文件 | 要求 | 说明 |
 |---|---|---|
 | **manuscript** | 必需 | 主稿 PDF / DOCX / TeX / Markdown；多文件时指明主文件 |
-| **abstract** | 必需 | 独立文件，或确认已包含在主稿中 |
-| **highlights** | 多数 Elsevier 期刊要求 | 3–5 条，通常每条 ≤85 字符 |
-| **cover letter** | 建议/按刊要求 | 说明 novelty、fit、未一稿多投 |
-| **title page / 作者信息** | 单盲必需 | 双盲提供匿名版；含单位、通讯作者、基金 |
-| **figures / tables** | 若与主稿分开 | 单独文件或压缩包 |
-| **supplementary** | 如有 | 补充材料、数据集、代码 |
-| **declarations** | 按刊要求 | funding / COI / data & code availability / ethics / AI use / author contributions |
+| **abstract** | 建议 | 已包含在主稿中则不单独索要；缺失不阻断初筛 |
+| **highlights** | 建议/按刊要求 | 3–5 条，通常每条 ≤85 字符；缺失只标记 |
+| **cover letter** | 建议/按刊要求 | 说明 novelty、fit、未一稿多投；缺失不阻断初筛 |
+| **title page / 作者信息** | 建议/随稿件提供 | 单盲可随稿件；双盲提供匿名版 |
+| **figures / tables** | 建议 | 与主稿分开且影响判断时提供 |
+| **supplementary** | 建议 | 有补充材料、数据集或代码时提供 |
+| **declarations** | 利益冲突声明正式投稿必须提交；初筛缺失只标记 | funding / data & code availability / ethics / AI use / author contributions 等其余声明全部作为建议与特别注意，不强制、不阻断、不桌拒 |
 
 - **期刊绑定**：后续的 journal pack、Scope 检索、最近 12 个月发文核验、信件中的 `<journal>`，全部使用 Stage 0 锁定的期刊全名；不得套用任何示例、上一次 run 或其他期刊的 pack。
 - **编辑角色**：从此刻起以该刊 Handling Editor 身份工作。先按 `references/journal-editor-setup.md` 抓取该刊 Aims & Scope + Guide for Authors + 投稿清单，建/更新该刊 pack，再进入 Intake/Stage 1。官方页 403/JS 空页时**先用内置浏览器渲染同一官方 URL**（`in-app-browser`），不要先让用户提供 Guide；仍失败才标 `guide_status: unverified`，不得编规则。
 - 若用户在触发消息中已提供文件，直接列“已收到/仍缺”清单，不重复索要。
-- 至少收到 **manuscript** 才开始 Stage 1；缺 abstract/highlights 时先记录缺失，preflight 会标 FLAG，不阻塞（除非期刊 pack 明确设为必需）。
+- 至少收到 **manuscript** 才开始 Stage 1；abstract/highlights/cover letter 等缺失只记录并在建议中提醒，不阻塞初筛。
+- 利益冲突声明是正式投稿必交项；缺失时 preflight 只标 FLAG，初筛继续，必须在报告和 Real Submission File Advisory 中提醒“正式投稿必须提交”。其余 declarations 项目一律作为建议/特别注意。
 - 文件收齐或确认缺失后，写入 `00_intake.md` 的 `## Desk Screening Input`：开关、文件路径、缺失项、用户说明。
 - 不要把全文贴进对话；优先让用户给文件路径/附件。
 - 如果用户只想做初筛、不想继续外审：Stage 1 完成后结束，不进入 Stage 2。
@@ -131,7 +132,9 @@ description: Elsevier 期刊审稿全流程模拟与预审：编辑初筛（desk
 │   ├── reviewer2_en.md  reviewer2_zh.md ...
 │   └── aggregation/
 │       ├── review_matrix.json                  # 问题级矩阵
-│       ├── contradiction_report.json           # 冲突/R_adj 触发/污染检查
+│       ├── forensic_audit.json                 # 冻结后编辑取证审计（与审稿人共识分开）
+│       ├── forensic_audit_zh.md                # 编辑审计可读报告
+│       ├── contradiction_report.json           # 冲突/R_adj 触发/污染检查/审计发现
 │       └── editor_brief_zh.md                  # 编辑用中文简报
 ├── 04_decision_r1/
 │   ├── workload_assessment_zh.md               # 修回工作量评估（Elsevier 1 个月窗口 -> Major / Reject and Resubmit）
@@ -176,7 +179,7 @@ python scripts/preflight_desk.py <manuscript> \
   --out 01_desk/preflight_zh.md
 ```
 
-`--highlights` 可选；有 highlights 文件就传，没有时由 pack 的 `highlights_required` / 限额报 FAIL/FLAG。`--submission-dir` 会自动发现 cover letter / declarations / CRediT / author agreement / highlights；作者一致性、cover letter 强制问题、作者协议签名、包级声明会在 preflight 中单独报告。**输入格式（PDF/DOCX/TeX/MD/TXT）不构成拒稿理由**；PDF 只出 `SOURCE-FORMAT` INFO，真实投稿源文件要求写入 Real Submission File Advisory。
+`--highlights` 可选；有 highlights 文件就传，没有时由 pack 的 `highlights_required` / 限额报 FAIL/FLAG。`--submission-dir` 会自动发现 cover letter / declarations / CRediT / author agreement / highlights；作者一致性、cover letter 问题、作者协议、包级声明会在 preflight 中单独报告。**缺利益冲突声明只标 FLAG 并提醒正式投稿必须提交；其余声明、CRediT、Author Agreement 等缺失只作 INFO 建议，不阻断、不桌拒。** **输入格式（PDF/DOCX/TeX/MD/TXT）不构成拒稿理由**；PDF 只出 `SOURCE-FORMAT` INFO，真实投稿源文件要求写入 Real Submission File Advisory。
 
 - **每次 run 用本次期刊新建 `01_desk/journal_pack.json`**：复制 `assets/journal-packs/_template.json`，按 Stage 0 锁定的期刊官方 Aims & Scope / Guide for Authors 填写；`--journal` 会校验 pack 的 `journal` 与 Stage 0 全名一致。不得套用任何示例、其他刊或上一次 run 的 pack。
 - pack 可填：`title_chars_max`、`keywords_min/max`、`references_max`、`abstract_words_max`、`pages_max`、`highlights_*`、`structured_abstract`、`required_sections`、`reference_style`、`figure_requirements`、`supplementary_policy`、`cover_letter_required`。`review_model: double-blind` 会自动启用匿名检查。
@@ -218,7 +221,7 @@ python scripts/preflight_desk.py <manuscript> \
 |---|---|---|---|
 | 纯技术/排版 FAIL 且可修复（非硬限额） | 任意 | — | `Return to Author` |
 | **硬限额 FAIL**（页数/参考文献/摘要/标题/关键词/highlights 超限） | 任意 | — | **`Desk Reject`（`hard_limit`）；不分刊级** |
-| FAIL 且为 Guide 强制披露/作者信息/投稿材料不合规 | 任意 | — | `Desk Reject`（compliance / ethics；Guide 明文可桌拒时优先） |
+| 已核实作者身份/贡献矛盾、伪造或其他诚信问题 | 任意 | — | `Desk Reject`（compliance / ethics）；缺声明/缺文件不适用 |
 | FAIL 不可修复/诚信问题 | 任意 | — | `Desk Reject` |
 | 通过 | out-of-scope | — | `Desk Reject`（scope）+ 转投方向 |
 | 通过 | in-scope / adjacent | novelty 不足（有证据） | `Desk Reject`（novelty） |
@@ -228,7 +231,7 @@ python scripts/preflight_desk.py <manuscript> \
 
 在 screening 备忘录写 **Decision Ledger**：reason category、稿件证据、官方来源、confidence、decision。决定前把 Ledger 给用户确认；确认后：
 
-1. 写 `01_desk/desk_decision.json`：`journal` 必须是 Stage 0 锁定的期刊全名；渲染前与 `00_intake.md` 的 `Journal Resolution` 全名核对，不一致就停止。按 `references/desk-decision-reasons.md` 从初筛结果选主因（1 个）+ 次因（最多 2 个），填 `evidence / where / source / confidence / finding_zh / fixes_zh`。理由自动选，不写死 novelty；`format` 单独出现只能 `Return to Author`；**页数/参考文献/摘要/标题/关键词/highlights 等硬限额超标用 `hard_limit` 作主因，不分刊级直接 Desk Reject**；Guide 强制披露/作者信息/投稿材料不合规用 `compliance`（可作主因），作者名单/贡献声明矛盾可加 `ethics`。**其余已核实触发点写入 `additional_triggers`，决定信和桌拒分析必须逐条写全，不得只列主因+次因。**
+1. 写 `01_desk/desk_decision.json`：`journal` 必须是 Stage 0 锁定的期刊全名；渲染前与 `00_intake.md` 的 `Journal Resolution` 全名核对，不一致就停止。按 `references/desk-decision-reasons.md` 从初筛结果选主因（1 个）+ 次因（最多 2 个），填 `evidence / where / source / confidence / finding_zh / fixes_zh`。理由自动选，不写死 novelty；`format` 单独出现只能 `Return to Author`；**页数/参考文献/摘要/标题/关键词/highlights 等硬限额超标用 `hard_limit` 作主因，不分刊级直接 Desk Reject**；已核实的作者身份/贡献矛盾或诚信问题用 `compliance` / `ethics`；缺利益冲突声明只标记并提醒正式投稿必须提交，其余声明与文件缺失只进建议，不得作为桌拒理由。**其余已核实触发点写入 `additional_triggers`，决定信和桌拒分析必须逐条写全，不得只列主因+次因。**
 2. 运行：
    `python scripts/render_desk_decision.py 01_desk/desk_decision.json --out-dir 01_desk [--docx]`
    `--docx` 可选；环境缺少 `python-docx` 时只生成 Markdown，并在交付中注明 Word 未生成。
@@ -276,7 +279,7 @@ python scripts/preflight_desk.py <manuscript> \
 - 所有审稿人使用 `reviewer-protocol.md` 的同一套 prompt；只有 reviewer_id 和 level_expectation 不同；不写“你是方法/统计/应用专家”。
 - 输出 `reviewerN.json`；主 Agent 按 `assets/reviewer-output.schema.json` 检查字段，不合格让该审稿人重做，不得由编辑补写；合格后再生成 `reviewerN_en.md/_zh.md`，中英文结构一一对应。
 - 每位审稿人同时输出 `reviewerN_bundle.json`（双语 `summary` / `comments` / `additional_notes`）；主 Agent 校验 `en/zh` 非空后放入 `03_round1/bundles/`，供 Stage 4 决定邮件。`aggregate_reviews.py` 会忽略 `*_bundle.json`，只聚合 `reviewerN.json`。
-- 每位审稿人必须：全文阅读（长稿分段并保留页码/章节锚点）、评估 central claims、写 acceptance case 和 rejection case、每个 major issue 有位置/证据/影响/最小修正/severity/confidence、提交前自检。**Major issues 最多 16 条，不是配额：可以少于 16，甚至没有；Minor issues 不进入主报告，写入 `additional_notes`，输出为 `reviewerN_additional_notes_en/zh.md`（中文“额外需要注意”）。**
+- 每位审稿人必须：全文阅读（长稿分段并保留页码/章节锚点）、提交 `coverage` 覆盖记录、评估 central claims、写 acceptance case 和 rejection case、每个 major issue 有稳定 `issue_key`、位置/证据/影响/最小修正/severity/confidence，并提交 `countercheck` 最强反证复核、提交前自检。**Major issues 最多 16 条，不是配额：可以少于 16，甚至没有；Minor issues 不进入主报告，写入 `additional_notes`，输出为 `reviewerN_additional_notes_en/zh.md`（中文“额外需要注意”）。**
 - 可疑引用可核查 Crossref/OpenAlex/arXiv；无法核实写 `unverified`，不得断言造假；编辑侧另做引用审查。
 - 禁止：编造引用/数字/结果、把未核实写成缺陷、引用其他审稿人、预设严苛/宽松、强制三人意见不同。
 - 生成后运行 `scripts/aggregate_reviews.py` 做问题级聚合与污染检查（Stage 3.5）。
@@ -284,11 +287,14 @@ python scripts/preflight_desk.py <manuscript> \
 ## Stage 3.5 审稿聚合与冲突追加（Aggregation & Adjudication）
 
 ```
+python scripts/forensic_audit.py 03_round1/aggregation/forensic_audit.json \
+  --out-dir 03_round1/aggregation
 python scripts/aggregate_reviews.py 03_round1 --out 03_round1/aggregation \
-  --journal "<Stage 0 full name>" --level "<L#>"
+  --journal "<Stage 0 full name>" --level "<L#>" \
+  --audit 03_round1/aggregation/forensic_audit.json
 ```
 
-脚本输出 `review_matrix.json`、`contradiction_report.json`、`editor_brief_zh.md`。编辑按 `reviewer-protocol.md` 处理：
+审稿报告冻结后，编辑先按 `references/evidence-audit.md` 完成七层取证一致性审计，再运行聚合。聚合器强制校验人数（L1–L3 ≥3，L4–L5 ≥5）、同水平、同期刊、同稿件版本与唯一 reviewer_id；审计的期刊/轮次/版本必须与审稿报告绑定。脚本输出 `review_matrix.json`、`forensic_audit.json`、`forensic_audit_zh.md`、`contradiction_report.json`、`editor_brief_zh.md`。审计发现与审稿人共识分开；阻断性审计设置 `decision_blocked: true` 并返回退出码 3，必须先由编辑处理。编辑按 `reviewer-protocol.md` 处理：
 
 - **事实冲突**（一人说缺失、一人说已有）→ 编辑查原文，不加 R_adj。
 - **推荐无明确多数（如 1:1:1）**、**致命缺陷 vs 接受/小修**、**关键问题 1:1** → 从同一池、同一 level 加 R_adj。
@@ -299,7 +305,7 @@ python scripts/aggregate_reviews.py 03_round1 --out 03_round1/aggregation \
 
 ## Stage 4 编辑决定邮件（Decision Email）
 
-先读 `03_round1/aggregation/contradiction_report.json`，按**问题级证据 + 严重度 + confidence** 综合，参考密评；不做平均分或简单多数。一个 fatal 缺陷有强证据时，可压过多数 Accept。
+先读 `03_round1/aggregation/contradiction_report.json`；若 `decision_blocked: true`，先处理阻断性编辑审计发现，不得自动进入决定。按**问题级证据 + 严重度 + confidence** 综合，参考密评；不做平均分或简单多数。一个 fatal 缺陷有强证据时，可压过多数 Accept。
 
 默认档位为 Accept / Minor Revision / Major Revision / Reject and Resubmit / Reject，按以下顺序判定（详见 `references/elsevier-workflow.md`）：
 
@@ -393,16 +399,21 @@ python scripts/render_review_docs.py 06_round2/decision_email.json \
 - `references/elsevier-workflow.md` — 流程、初筛档位、决定矩阵、期限经验值、信件规范
 - `references/reviewer-pool.md` — 同质审稿人池、人数规则、JIF 水平校准、R_adj 与台账
 - `references/reviewer-protocol.md` — 独立子代理隔离、reviewer prompt、结构化输出、冲突仲裁
+- `references/evidence-audit.md` — 覆盖记录、最强反证复核、冻结后七层编辑取证审计
 - `references/output-templates.md` — 各阶段中英模板骨架（含配人备忘、外审报告、聚合简报）
 - `assets/journal-packs/_template.json` — 通用期刊 pack 模板（没有默认期刊；含 JIF/min_reviewers 字段）
-- `assets/reviewer-output.schema.json` — 审稿人结构化输出 schema
+- `assets/reviewer-output.schema.json` — 审稿人结构化输出 schema（含 coverage / issue_key / countercheck）
+- `assets/forensic-audit.schema.json` — 冻结后编辑取证审计 schema
+- `assets/forensic-audit-template.json` — 编辑取证审计模板
 - `assets/reviewer-pool-template.json` — 审稿人池模板
 - `assets/review-bundle.schema.json` — 双语决定邮件/审稿意见 bundle schema
 - `assets/desk-decision.schema.json` — Desk Decision JSON schema（含 compliance / additional_triggers / submission_file_advisory）
 - `assets/review-bundle-template.json` — 双语 bundle 模板
 - `scripts/resolve_journal.py` — 在线期刊解析（Crossref → Elsevier 候选；输出 auto / confirm / select / web / none）
 - `scripts/preflight_desk.py` — 技术预检脚本（FAIL/FLAG/INFO/SKIP；不判断 scope/novelty/质量）
-- `scripts/aggregate_reviews.py` — 问题级聚合、冲突/R_adj 触发、污染检查
+- `scripts/forensic_audit.py` — 校验并渲染冻结后编辑取证审计（Markdown + JSON）
+- `scripts/aggregate_reviews.py` — 问题级聚合、冲突/R_adj 触发、污染检查、编辑审计纳入
 - `scripts/render_review_docs.py` — 渲染完整决定邮件与单人审稿意见（Markdown + Word）
 - `scripts/render_desk_decision.py` — 按 `desk_decision.json` 渲染英文信、中文全信、中文分析文档
-- `tests/test_resolve_journal.py`、`tests/test_preflight_desk.py`、`tests/test_render_desk_decision.py`、`tests/test_aggregate_reviews.py`、`tests/test_render_review_docs.py` — 回归测试
+- `tests/test_resolve_journal.py`、`tests/test_preflight_desk.py`、`tests/test_render_desk_decision.py`、`tests/test_aggregate_reviews.py`、`tests/test_render_review_docs.py`、`tests/test_forensic_audit.py`、`tests/test_evaluation.py` — 回归测试
+- `evaluation/run_evaluation.py` — 金标行为评测（召回、误报、证据完整性；`--enforce` 门禁）

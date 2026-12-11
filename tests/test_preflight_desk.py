@@ -27,12 +27,11 @@ class PreflightTests(unittest.TestCase):
         self.assertNotIn("STMT", checks)
         self.assertIn("LEFTOVER", {f["check"] for f in report["findings"]})
 
-    def test_pack_requirements_become_fail(self):
+    def test_pack_statement_requirements_are_advisory_not_fail(self):
         pack = json.loads((FIX / "pack.json").read_text(encoding="utf-8"))
         report = report_for("sample.md", pack)
-        self.assertEqual(report["preflight_status"], "NO-GO")
         fail_checks = {f["check"] for f in report["findings"] if f["severity"] == "FAIL"}
-        self.assertIn("STMT", fail_checks)
+        self.assertNotIn("STMT", fail_checks)
         self.assertIn("DOC-ABSTRACT", fail_checks)
         self.assertIn("DOC-REFERENCES", fail_checks)
 
@@ -47,8 +46,9 @@ class PreflightTests(unittest.TestCase):
         pack = json.loads((FIX / "format_pack.json").read_text(encoding="utf-8"))
         report = report_for("sample.md", pack, blind=True)
         fail_checks = {f["check"] for f in report["findings"] if f["severity"] == "FAIL"}
-        for check in ("DOC-TITLE", "DOC-KEYWORDS", "DOC-REFERENCES", "HIGHLIGHTS", "SECTION", "STMT"):
+        for check in ("DOC-TITLE", "DOC-KEYWORDS", "DOC-REFERENCES", "HIGHLIGHTS", "SECTION"):
             self.assertIn(check, fail_checks)
+        self.assertNotIn("STMT", fail_checks)
         skip_checks = {f["check"] for f in report["findings"] if f["severity"] == "SKIP"}
         self.assertIn("REF-STYLE", skip_checks)
         self.assertIn("FIG-REQ", skip_checks)
@@ -224,6 +224,38 @@ class PreflightTests(unittest.TestCase):
         ai = [f for f in findings if f.check == "STMT" and "AI" in f.message]
         self.assertTrue(ai)
         self.assertEqual(ai[0].severity, "INFO")
+
+    def test_missing_coi_is_flagged_as_submission_required(self):
+        doc = pf.Doc(path=Path("x.md"), fmt="md", text="Body without declarations.", lines=[pf.Line(1, "Body")])
+        findings = pf.run_checks(doc, {}, False)
+        coi = [f for f in findings if f.check == "STMT" and "利益冲突" in f.message]
+        self.assertTrue(coi)
+        self.assertEqual(coi[0].severity, "FLAG")
+        self.assertIn("正式投稿必须提交", coi[0].message)
+        self.assertFalse(any(f.check == "STMT" and f.severity == "FAIL" for f in findings))
+
+    def test_ai_disclosure_without_policy_is_info(self):
+        doc = pf.Doc(path=Path("x.md"), fmt="md", text="Body without AI mention.", lines=[pf.Line(1, "Body")])
+        findings = pf.run_checks(doc, {}, False)
+        ai = [f for f in findings if f.check == "STMT" and "AI" in f.message]
+        self.assertTrue(ai)
+        self.assertEqual(ai[0].severity, "INFO")
+
+    def test_other_missing_statements_are_recommendations(self):
+        doc = pf.Doc(path=Path("x.md"), fmt="md", text="Body without declarations.", lines=[pf.Line(1, "Body")])
+        findings = pf.run_checks(doc, {"required_statements": ["funding", "data_availability"]}, False)
+        reminders = [f for f in findings if f.check == "STMT" and f.severity == "INFO"]
+        self.assertTrue(any("建议" in f.message for f in reminders))
+        self.assertFalse(any(f.check == "STMT" and f.severity == "FAIL" for f in findings))
+
+    def test_missing_credit_and_agreement_are_info(self):
+        doc = pf.Doc(path=Path("x.md"), fmt="md", text="Body", lines=[pf.Line(1, "Body")])
+        pkg = pf.Package(files={"cover_letter": "cover.md"})
+        pack = {"submission_file_requirements": {"author_agreement_required": True, "declaration_files": ["COI"]}}
+        findings = pf.submission_file_findings(pkg, pack, doc)
+        self.assertTrue(any(f.severity == "FLAG" and "declarations" in f.message for f in findings))
+        self.assertTrue(any(f.severity == "INFO" and "CRediT" in f.message for f in findings))
+        self.assertTrue(any(f.severity == "INFO" and "Author Agreement" in f.message for f in findings))
 
     def test_pdf_source_format_is_advisory_not_fail(self):
         doc = pf.Doc(path=Path("x.pdf"), fmt="pdf", text="Body", lines=[pf.Line(1, "Body")])

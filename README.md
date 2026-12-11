@@ -50,12 +50,14 @@ The skill is deliberately journal-agnostic: it resolves the target journal onlin
 | Journal resolution | Resolves a journal via Crossref and filters to Elsevier; handles exact match, aliases, ambiguous candidates, and not-found cases |
 | Desk screening | Technical preflight, submission-package checks, Scope evidence, academic screening, and `Desk Reject / Return to Author / Send for Review` |
 | Hard limits | Page, reference, abstract, title, keyword and highlights limits are direct Desk Reject triggers regardless of journal tier |
-| Submission compliance | Cover-letter mandatory questions, author/CRediT consistency, declarations, signed author agreement, data availability |
+| Submission compliance | Cover-letter questions, author/CRediT consistency, and advisory checks; missing conflict-of-interest declaration is flagged as required for formal submission, while other missing declarations/files remain recommendations |
 | Real submission advisory | Input format is not a rejection ground; the output explicitly lists unacceptable formats and required real-submission files |
 | Reviewer pool | Same broad field, same reviewer level, same review form; top-tier journals use at least 5 completed reports |
 | Reviewer isolation | Each reviewer runs in a fresh-context subagent and reads only its own packet |
+| Evidence contract | Full-paper coverage ledger, stable issue keys, strongest-counterevidence check, hard validation of evidence and the 16-major cap |
 | Report structure | Main report: summary/significance/strengths/major (≤16)/questions/rationale; minor issues go to a separate “额外需要注意” file |
-| Aggregation | Issue-level matrix, contradiction detection, R_adj adjudication, contamination check; no vote counting |
+| Editorial audit | Frozen reviews receive a separate seven-layer forensic consistency audit; audit findings are never mislabeled as reviewer consensus |
+| Aggregation | Issue-level matrix, contradiction detection, R_adj adjudication, contamination check, forensic-audit integration; no vote counting |
 | Decision policy | Elsevier major-revision window is 1 month; workload >30 days → Reject and Resubmit; unsalvageable → Reject |
 | Bilingual output | EN/ZH decision email, per-reviewer main reports, additional notes, and Word files when `python-docx` is installed |
 | Safety | Simulated decisions only; no real journal names hardcoded; no manuscript data included; reviewer identities are simulated |
@@ -68,8 +70,8 @@ Stage 0.5  ask whether to enable desk screening
 Stage 1    desk screening → Desk Decision → report to user
 Stage 1.5  gate: report; if Send for Review, ask the user before Stage 2
 Stage 2    reviewer assignment (same-field / same-level pool)
-Stage 3    independent reviewer subagents (fresh context, isolated packets)
-Stage 3.5  issue-level aggregation + conflict / R_adj check
+Stage 3    independent reviewer subagents (fresh context, isolated packets, coverage + countercheck)
+Stage 3.5  frozen-review forensic audit → issue-level aggregation + conflict / R_adj check
 Stage 4    bilingual decision email + per-reviewer reports
 Stage 5    revision plan + point-by-point response (optional)
 Stage 6    re-review (optional)
@@ -120,6 +122,8 @@ assets/
   journal-packs/_template.json    Generic journal-pack template (no default journal)
   desk-decision.schema.json       Desk Decision JSON schema
   reviewer-output.schema.json     Reviewer structured-output schema
+  forensic-audit.schema.json      Frozen-review forensic audit schema
+  forensic-audit-template.json    Forensic audit template
   reviewer-pool-template.json     Reviewer-pool template
   review-bundle.schema.json       Bilingual decision-email bundle schema
   review-bundle-template.json     Bilingual bundle template
@@ -132,16 +136,21 @@ references/
   elsevier-workflow.md            Elsevier workflow, decision matrix, timelines
   reviewer-pool.md                Homogeneous pool, reviewer count, JIF calibration
   reviewer-protocol.md            Isolation, reviewer prompt, output, conflict adjudication
+  evidence-audit.md               Coverage, countercheck, frozen-review forensic audit
   output-templates.md             Stage templates for desk/review/decision/revision
 scripts/
   resolve_journal.py              Online journal resolution (Crossref → Elsevier)
   preflight_desk.py               Deterministic technical/preflight checks
+  forensic_audit.py               Validate and render the editorial forensic audit
   aggregate_reviews.py            Issue-level aggregation and conflict report
   render_desk_decision.py         Desk decision letters and analysis
   render_review_docs.py           Bilingual decision email and reviewer documents
 tests/
   test_*.py                       Regression tests
   fixtures/                       Synthetic fixtures and placeholder journals
+evaluation/
+  run_evaluation.py               Gold-label behavioral evaluation harness
+  cases.json                      Synthetic review-quality cases
 ```
 
 ## Scripts and commands
@@ -170,10 +179,10 @@ The preflight handles PDF / DOCX / TeX / Markdown / TXT. It checks:
 - text extraction and structure;
 - title, abstract, keywords, references, figures/tables;
 - page/reference/abstract/title/keyword/highlights limits;
-- cover letter mandatory questions (heuristic);
+- cover-letter questions (heuristic; absence does not block screening);
 - author list vs CRediT consistency (heuristic);
-- submission package files and author-agreement signature;
-- declarations and data availability;
+- submission-package and author-agreement advisories;
+- conflict-of-interest declaration as a formal-submission requirement, with other declarations/data availability handled as advisories;
 - hard-limit summary (`HARD-LIMIT`);
 - input-format advisory (`SOURCE-FORMAT`, never a rejection ground).
 
@@ -185,16 +194,26 @@ python scripts/render_desk_decision.py 01_desk/desk_decision.json --out-dir 01_d
 
 Produces the EN/ZH decision letters, the Chinese desk-reject analysis, the Real Submission File Advisory, and optional Word files.
 
+### Frozen-review forensic audit
+
+```bash
+python scripts/forensic_audit.py 03_round1/aggregation/forensic_audit.json \
+  --out-dir 03_round1/aggregation
+```
+
+Validates and renders the separate editorial audit. Audit findings stay separate from reviewer consensus.
+
 ### Review aggregation
 
 ```bash
 python scripts/aggregate_reviews.py 03_round1 \
   --out 03_round1/aggregation \
   --journal "Journal Full Name" \
-  --level "L5"
+  --level "L5" \
+  --audit 03_round1/aggregation/forensic_audit.json
 ```
 
-Produces `review_matrix.json`, `contradiction_report.json`, and `editor_brief_zh.md`. It ignores `reviewer*_bundle.json`; bundles live in `03_round1/bundles/`.
+Produces `review_matrix.json`, `contradiction_report.json`, and `editor_brief_zh.md`, with forensic-audit findings included when `--audit` is supplied. A blocking audit returns exit code 3 after writing the reports. It ignores `reviewer*_bundle.json`; bundles live in `03_round1/bundles/`.
 
 ### Decision email rendering
 
@@ -215,7 +234,7 @@ The desk stage is a simulated handling-editor assessment, not a full peer review
 3. **Academic screening** — novelty, completeness, method/claims, significance, clarity, article type, ethics.
 4. **Desk Decision** — `Desk Reject`, `Return to Author`, or `Send for Review`; reason categories are evidence-anchored.
 
-Hard limits (pages, references, abstract/title/keywords, highlights count/characters) are direct Desk Reject triggers and are not downgraded to “return for reformatting”. Missing mandatory disclosures, author/CRediT inconsistencies, unsigned author agreements and data-availability gaps are handled as compliance/integrity issues; the journal's explicit Guide wording decides whether they are Desk Reject or Return.
+Hard limits (pages, references, abstract/title/keywords, highlights count/characters) are direct Desk Reject triggers and are not downgraded to “return for reformatting”. A missing conflict-of-interest declaration is flagged as a formal-submission requirement but does not block initial screening. Other missing declarations, CRediT, author agreements, cover letters, and highlights are advisories only. Only verified author-identity/contribution contradictions or integrity issues may support a compliance/ethics Desk Reject.
 
 The Real Submission File Advisory is output-only. It tells the author what is not acceptable for the real submission (for example, a PDF as the sole manuscript source) and what files are required. It is not part of the rejection reasons.
 
@@ -225,7 +244,10 @@ The Real Submission File Advisory is output-only. It tells the author what is no
 - **Count**: non-top journals target at least 3 completed reports; top-tier journals (L4/L5 or JIF ≥8) target at least 5. A Guide minimum higher than the target wins. Invitations are simulated at 4–6 for non-top and 8–10 for top-tier.
 - **JIF calibration**: L1 <2.5; L2 2.5–4.9; L3 5.0–7.9; L4 8.0–11.9; L5 ≥12.0. Level changes depth, not scope. Partitions (中科院/JCR) are metadata only and do not determine reviewer count or level.
 - **Isolation**: each reviewer must be a fresh-context subagent; reviewers do not see the desk decision, preflight, editor notes, other packets or other reviews. If subagents are unavailable, the skill stops rather than simulating multiple reviews in one context.
-- **Main report cap**: each reviewer's main report contains at most 16 major comments. This is a cap, not a quota; fewer is fine, including none.
+- **Coverage and countercheck**: every reviewer submits a full-paper coverage ledger; every major/fatal issue carries a stable `issue_key` and a strongest-counterevidence check.
+- **Main report cap**: each reviewer's main report contains at most 16 major comments. This is a cap, not a quota; fewer is fine, including none. The aggregator rejects reports that exceed the cap or contain empty evidence.
+- **Editorial forensic audit**: after reviews are frozen, a separate editor pass checks arithmetic, metric bounds, prose/table/figure consistency, aggregation units, provenance/leakage, dispersion/sensitivity, and reproducibility. The audit must match the reviews' journal, round, and manuscript version; blocking findings set `decision_blocked` and return exit code 3.
+- **Pool gate**: aggregation requires at least 3 completed L1–L3 reports or 5 L4–L5 reports, with one level, journal, and manuscript version across the pool.
 - **Minor issues**: written to `reviewerN_additional_notes_en/zh.md` (“额外需要注意”), not to the decision email.
 - **Bilingual bundle**: each reviewer also writes `reviewerN_bundle.json` with summary/comments/additional_notes in EN/ZH; the editor uses it to build the decision email without inventing reviewer content.
 - **Aggregation**: issue-level evidence matrix, contradictions, contamination check and R_adj when needed; no average score and no simple majority.
@@ -310,6 +332,7 @@ If the Guide is blocked (403/SSO/CAPTCHA), the skill uses the official shop page
 
 ```bash
 python -m unittest discover -s tests -v
+python evaluation/run_evaluation.py evaluation/cases.json --out evaluation/latest.json
 ```
 
 The suite covers:
@@ -317,8 +340,11 @@ The suite covers:
 - journal resolution and ambiguity handling;
 - technical preflight (PDF/DOCX/TeX/Markdown, front matter, references, highlights, package checks, author consistency);
 - desk decision rendering (Desk Reject / Return / Send, compliance, hard limits, additional triggers, advisory, Word);
+- reviewer evidence contract (coverage, issue keys, countercheck, non-empty evidence, 16-major cap);
+- frozen-review forensic audit validation, rendering, and aggregation integration;
 - review aggregation (recommendation distribution, factual conflicts, R_adj triggers, contamination);
-- bilingual decision email rendering (major/minor, additional notes, Reject and Resubmit, Chinese title, Word).
+- bilingual decision email rendering (major/minor, additional notes, Reject and Resubmit, Chinese title, Word);
+- behavioral evaluation metrics for issue recall, false positives, and evidence completeness; add `--enforce` to make the evaluation return nonzero when thresholds fail.
 
 CI runs the same suite on Python 3.10 and 3.12 via `.github/workflows/tests.yml`.
 

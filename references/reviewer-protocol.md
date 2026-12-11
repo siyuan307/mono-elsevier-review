@@ -81,16 +81,20 @@ Do not narrow your review to one dimension.
 7. Check ethics, scope, and journal requirements.
 8. Build one issue register. No issue quota. If you find no issues, report what
    you checked and the limits.
+9. Submit a coverage ledger with `whole_paper_read`, the sections actually read,
+   and any access limitations. Partial reading must not be presented as a full review.
 
 ## Review form
 - Summary (no critique)
 - Significance and novelty
 - Strengths (3–6, each with evidence)
 - Major issues (**at most 16; no quota and no target — fewer is fine, 0 is fine if none**). For each:
+  - stable `issue_key` for cross-round tracking
   - testable claim
   - exact location: section/page/figure/table/equation/quote
   - context, definitions, assumptions
   - concrete evidence
+  - strongest counterevidence and its location; keep the issue only if `confirmed` or `narrowed`
   - affected claims or parts of the paper
   - smallest sufficient correction
   - severity: fatal / major / minor
@@ -151,6 +155,7 @@ Return only valid JSON. No markdown fences, no private chain-of-thought, no extr
 
 - `reviewer_id`、`journal`、`manuscript_version`、`reviewer_level`
 - `summary`、`central_claims[]`、`significance_novelty`
+- `coverage`：全文覆盖记录与限制
 - `strengths[]`、`issues[]`、`questions[]`
 - `acceptance_case[]`、`rejection_case[]`
 - `missing_or_unverifiable[]`、`reproducibility_notes`、`ethics_scope_notes`
@@ -158,7 +163,7 @@ Return only valid JSON. No markdown fences, no private chain-of-thought, no extr
 - `confidential_to_editor`
 - `self_check`
 
-`issues[]` 每条必须含：`id`、`type`、`dimension`、`severity`、`claim`、`location`、`evidence`、`requested_action`、`confidence`、`decision_critical`。
+`issues[]` 每条必须含：`id`、`issue_key`、`type`、`dimension`、`severity`、`claim`、`location`、`evidence`、`requested_action`、`confidence`、`decision_critical`。`major`/`fatal` issue 还必须含 `countercheck`。
 
 `reviewerN.json` 仍保留全部 issues（含 minor）供聚合与编辑判断；但**决定邮件的主报告只放 summary/significance/strengths/major（≤16）/questions/recommendation rationale**。Minor issues 写入 `03_round1/bundles/reviewerN_bundle.json` 的 `additional_notes[]`，由 renderer 输出为 `reviewerN_additional_notes_en/zh.md`（中文标题“额外需要注意”），不进入决定邮件正文。`aggregate_reviews.py` 会忽略 `*_bundle.json`，不要把 bundle 当作 reviewer JSON。
 
@@ -178,8 +183,12 @@ python scripts/aggregate_reviews.py 03_round1 \
 脚本输出：
 
 - `review_matrix.json`：按维度/问题聚类，列出每位审稿人的立场、严重度、证据。
-- `contradiction_report.json`：冲突、是否需要 R_adj、中立争议问题、污染检查。
+- `contradiction_report.json`：冲突、是否需要 R_adj、中立争议问题、污染检查、可选编辑审计发现。
 - `editor_brief_zh.md`：编辑用中文简报。
+
+审稿报告冻结后、聚合前，按 `evidence-audit.md` 执行独立编辑取证审计，并生成 `forensic_audit.json` / `forensic_audit_zh.md`。聚合时加 `--audit 03_round1/aggregation/forensic_audit.json`；阻断性审计发现必须由编辑先处理，不得伪装成审稿人共识。
+
+聚合前先校验审稿人池：L1–L3 至少 3 份完成报告，L4–L5 至少 5 份；所有报告必须同 `reviewer_level`、同 `journal`、同 `manuscript_version`，且 `reviewer_id` 唯一。问题聚类优先按稳定 `issue_key`；不同 key 不因措辞相似而合并。
 
 冲突分类：
 
@@ -211,8 +220,11 @@ You are Reviewer R_adj. You have not seen the other reviews and must not guess
 their conclusions. Answer the following disputed questions independently,
 using only the manuscript and the journal criteria. For each question, give
 your conclusion, exact evidence, severity, and confidence. Put material defects
-in issues[] and use central_claims[] for claim-level adjudication. Then give
-your own recommendation. Do not assume either side is correct.
+in issues[] and use central_claims[] for claim-level adjudication. Every issue
+needs a stable issue_key; every major/fatal issue needs the strongest
+counterevidence and its location. Submit the same full-paper coverage ledger as
+the initial reviewers. Major/fatal issues are capped at 16, with no quota.
+Then give your own recommendation. Do not assume either side is correct.
 
 Return JSON matching reviewer-output.schema.json.
 ```
@@ -226,7 +238,7 @@ Return JSON matching reviewer-output.schema.json.
 
 ## 7. 编辑决定规则
 
-1. 先读 `contradiction_report.json`；事实冲突先查原文。
+1. 先读 `contradiction_report.json`；`decision_blocked: true` 时先处理阻断性编辑审计。事实冲突先查原文。
 2. 不以平均分或简单多数代替证据；多数票不是证据。
 3. 按问题级证据、严重度、confidence 加权；一个 fatal 缺陷有强证据时，可压过两个 Accept。
 4. 决定邮件保留各 Reviewer 分节原文，不按主题合并改写；编辑只写总评与决定，内部保留 dissent。

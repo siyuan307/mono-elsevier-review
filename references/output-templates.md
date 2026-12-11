@@ -115,8 +115,9 @@ Dear <Author Name>,
 Thank you for submitting your manuscript "<title>" (Ref: <manuscript_id>) to <journal>.
 
 We have completed the initial assessment and are returning your manuscript before external
-review so that you can <complete the required declarations / correct the formatting /
-provide the missing materials>. No external review has been undertaken at this stage.
+review so that you can <correct the formatting / provide the missing materials>.
+Missing declarations or optional files alone must not trigger this return. No external
+review has been undertaken at this stage.
 
 Please address the following items and resubmit when ready:
 1. <required fix>
@@ -188,7 +189,7 @@ opportunity to consider your work.
 - **Novelty（样例原文）**：Although your manuscript falls within the aim and scope of this journal, it is being declined due to lack of sufficient novelty. We receive a much larger number of papers than we are able to accept.
 - **Scope**：Although the research may be of interest, the manuscript does not fall within the aims and scope of <journal>, which focuses on <scope summary>. We therefore cannot consider it for publication in this journal.
 - **Quality / completeness**：Although your manuscript falls within the aim and scope of this journal, it does not reach the required quality standard because <specific evidence from the Decision Ledger: incomplete study / insufficient validation / unclear contribution>. We receive a much larger number of papers than we are able to accept.
-- **Compliance（投稿不合规/强制披露缺失）**：The submission does not meet the journal's mandatory submission requirements: <specific missing/inconsistent item(s) from the Decision Ledger, including the Guide rule and the material location>.
+- **Compliance（已核实身份/贡献矛盾或投稿诚信问题）**：The submission raises unresolved compliance or integrity concerns: <specific, verified inconsistency from the Decision Ledger, including the material location>. Missing declarations or optional files alone must not be used here.
 - **Hard limit（硬性限额超标）**：The manuscript exceeds a mandatory journal limit: <pages / references / abstract words / title characters / keywords / highlights, with exact numbers and the Guide limit>.
 - **Ethics（作者身份/贡献不一致）**：The manuscript also raises unresolved ethical or integrity concerns: <specific, verified inconsistency; use neutral factual wording>.
 - **English**：Although the research may be of interest, the level of English throughout the manuscript does not meet the journal's required standard for peer review.
@@ -362,17 +363,25 @@ Recommendation: <Accept | Minor Revision | Major Revision | Reject and Resubmit 
 ## Significance and Novelty
 <...>
 
+## Coverage
+- Whole paper read: <yes/no>
+- Sections read: <...>
+- Access limitations: <...>
+
 ## Strengths
 1. <claim + evidence>
 2. ...
 
 ## Major Issues
 ### M1. <short title>
+- Issue key: <stable-key>
 - Type: <incorrect_result | proof_gap | missing_specification | unclear_exposition | inapplicable | unconfirmed_suspicion | style>
 - Severity / confidence: <fatal|major|minor> / <1-5>
 - Location: <section/page/figure/table/equation/quote>
 - Context and assumptions: <...>
 - Evidence: <...>
+- Strongest counterevidence: <...>
+- Countercheck result: <confirmed | narrowed>
 - Affected claims: <...>
 - Requested action: <smallest sufficient correction>
 
@@ -441,6 +450,11 @@ ZH：完整中文版；所有字段、编号、严重度、confidence 与英文�
 
 ## 污染检查
 <flags or "none">
+
+## 编辑取证审计
+- 是否纳入：<yes/no>
+- 阻断发现：<yes/no>
+- <AUD-ID | layer | status | location | impact；与审稿人共识分开>
 
 ## 编辑提示
 - 不以平均分/多数票代替证据。

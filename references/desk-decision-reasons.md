@@ -23,7 +23,7 @@
 | `format` | 格式/指南不合规 | 否 | preflight FAIL/FLAG + Guide for Authors | 仅作次因；单独出现应 Return to Author |
 | `hard_limit` | 硬性限额超标 | 是 | preflight 硬限额 FAIL + Guide 明确限额 | 页数/参考文献/摘要/标题/关键词/highlights 超过 Guide 硬限额；直接拒稿，不分刊级 |
 | `ethics` | 伦理/诚信问题 | 是 | 查重/重复投稿/图像授权/作者身份等证据 | 存在未解决的伦理或诚信问题 |
-| `compliance` | 投稿不合规或强制披露缺失 | 是 | Guide 明文要求 + 缺失/矛盾材料的具体位置 | 投稿未满足期刊强制披露、作者信息或投稿材料要求 |
+| `compliance` | 已核实作者身份/贡献矛盾或投稿诚信问题 | 是 | 已核实矛盾/诚信证据 + 具体位置 | 缺声明、缺文件本身不适用；仅限已核实身份/贡献矛盾或诚信问题 |
 | `article_type` | 文章类型不符 | 是 | 期刊收录类型 + 稿件实际类型 | 不属于期刊接受的文章类型 |
 
 ## 3. 选择规则
@@ -38,9 +38,9 @@
 8. `scope` / `novelty` 作次因时用弱化措辞：scope 用 “borderline fit”，novelty 用 “incremental”，避免与主因的 “falls within scope” 矛盾。
 9. `scope` 理由必须有 `scope_conclusion`：`in-scope` 不能作为桌拒理由；`out-of-scope` 必须是主因；`adjacent` 可作主因或次因。
 10. `scope` 作理由前必须完成最近 12 个月官网发文核验：`similar_article_found` → `in-scope`，scope 不能出现在 `reasons`；`no_similar_article` 才允许 `adjacent` / `out-of-scope`。
-11. **强制披露/作者信息/投稿材料类问题用 `compliance`，可作主因**：当期刊 Guide 明文要求某项材料、披露或信息，而稿件/投稿包缺失、互相矛盾，或 Guide 明确写明该缺失可能导致桌拒时，编辑可在初筛直接拒稿。典型：cover letter 未回答 Guide 强制问题、data availability 缺失、CRediT 与作者名单不一致、author agreement 未签、必备声明缺失。`format`（纯排版/篇幅/字符数）仍只能作次因，单独出现走 `Return to Author`。
+11. **文件与声明缺失不作桌拒理由**：利益冲突声明是正式投稿必交项，但初筛缺失只标 FLAG 并提醒正式投稿必须提交；其余声明、CRediT、Author Agreement、cover letter、highlights 等缺失全部进入建议，不阻断、不桌拒。只有已核实的作者身份/贡献矛盾或诚信问题才用 `compliance` / `ethics` 作主因。`format`（纯排版/篇幅/字符数）仍只能作次因，单独出现走 `Return to Author`。
 12. **所有已核实的立即拒稿触发点必须写全**：`reasons` 保留主因 1 个 + 次因最多 2 个用于决策结构；其余触发点写入 `additional_triggers`，决定信（EN/ZH）与桌拒分析必须逐条列出，不得只写主因或只列前三项。每条都需 `evidence / where / source / finding_zh / fixes_zh`，附加项还需 `finding_en`。
-13. **硬性限额不分刊级直接拒稿**：只要 preflight 以高置信度确认某项 Guide 硬限额超标（页数、参考文献、摘要词数、标题字符、关键词数量、highlights 条数/字符），`hard_limit` 可作主因并直接 Desk Reject；不得因为“可修复”降级为 Return to Author。非限额的排版/材料问题仍按 `format` / `compliance` 处理。
+13. **硬性限额不分刊级直接拒稿**：只要 preflight 以高置信度确认某项 Guide 硬限额超标（页数、参考文献、摘要词数、标题字符、关键词数量、highlights 条数/字符），`hard_limit` 可作主因并直接 Desk Reject；不得因为“可修复”降级为 Return to Author。非限额排版问题按 `format` 处理；文件/声明缺失只进建议。
 
 ## 4. 决策 JSON
 

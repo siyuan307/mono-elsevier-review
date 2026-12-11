@@ -11,6 +11,7 @@
     "summary",
     "central_claims",
     "significance_novelty",
+    "coverage",
     "strengths",
     "issues",
     "questions",
@@ -47,6 +48,19 @@
       }
     },
     "significance_novelty": {"type": "string"},
+    "coverage": {
+      "type": "object",
+      "required": ["whole_paper_read", "sections", "limitations"],
+      "properties": {
+        "whole_paper_read": {"const": true},
+        "sections": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1}
+        },
+        "limitations": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      }
+    },
     "strengths": {
       "type": "array",
       "items": {
@@ -64,6 +78,7 @@
         "type": "object",
         "required": [
           "id",
+          "issue_key",
           "type",
           "dimension",
           "severity",
@@ -75,7 +90,8 @@
           "decision_critical"
         ],
         "properties": {
-          "id": {"type": "string"},
+          "id": {"type": "string", "minLength": 1},
+          "issue_key": {"type": "string", "minLength": 1},
           "type": {
             "type": "string",
             "enum": [
@@ -103,7 +119,7 @@
             ]
           },
           "severity": {"type": "string", "enum": ["fatal", "major", "minor"]},
-          "claim": {"type": "string"},
+          "claim": {"type": "string", "minLength": 1},
           "location": {
             "type": "object",
             "minProperties": 1,
@@ -117,12 +133,35 @@
             }
           },
           "context": {"type": "string"},
-          "evidence": {"type": "string"},
+          "evidence": {"type": "string", "minLength": 1},
+          "countercheck": {
+            "type": "object",
+            "required": ["strongest_counterevidence", "location", "result"],
+            "properties": {
+              "strongest_counterevidence": {"type": "string", "minLength": 1},
+              "location": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {"type": ["string", "integer"]}
+              },
+              "result": {"enum": ["confirmed", "narrowed"]},
+              "notes": {"type": "string"}
+            }
+          },
           "affected_claims": {"type": "array", "items": {"type": "string"}},
-          "requested_action": {"type": "string"},
+          "requested_action": {"type": "string", "minLength": 1},
           "confidence": {"type": "integer", "minimum": 1, "maximum": 5},
           "decision_critical": {"type": "boolean"}
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {"severity": {"enum": ["major", "fatal"]}},
+              "required": ["severity"]
+            },
+            "then": {"required": ["countercheck"]}
+          }
+        ]
       }
     },
     "questions": {"type": "array", "items": {"type": "string"}},
@@ -149,11 +188,11 @@
         "no_other_reviews_seen"
       ],
       "properties": {
-        "all_major_issues_located": {"type": "boolean"},
-        "all_central_claims_assessed": {"type": "boolean"},
-        "acceptance_and_rejection_cases_included": {"type": "boolean"},
-        "no_unverified_citations_claimed": {"type": "boolean"},
-        "no_other_reviews_seen": {"type": "boolean"}
+        "all_major_issues_located": {"const": true},
+        "all_central_claims_assessed": {"const": true},
+        "acceptance_and_rejection_cases_included": {"const": true},
+        "no_unverified_citations_claimed": {"const": true},
+        "no_other_reviews_seen": {"const": true}
       }
     }
   }

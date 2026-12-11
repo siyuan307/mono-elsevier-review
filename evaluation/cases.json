@@ -1,0 +1,152 @@
+[
+  {
+    "case_id": "detects-missing-ablation",
+    "expected_issue_keys": ["missing-ablation"],
+    "allowed_issue_keys": ["missing-ablation"],
+    "review": {
+      "schema_version": "1.0",
+      "reviewer_id": "R1",
+      "journal": "JOURNAL_PLACEHOLDER",
+      "manuscript_version": "v1",
+      "reviewer_level": "L3",
+      "summary": "This manuscript studies a stable method with temperature compensation.",
+      "central_claims": [
+        {"id": "C1", "claim": "The method improves the target metric.", "support": "partial", "evidence": "Table 2"}
+      ],
+      "significance_novelty": "The contribution is incremental relative to the nearest cited work.",
+      "coverage": {
+        "whole_paper_read": true,
+        "sections": ["Abstract", "Introduction", "Methods", "Results", "Discussion", "Conclusion", "References", "Appendix"],
+        "limitations": []
+      },
+      "strengths": [{"claim": "The problem is relevant.", "evidence": "Section 1"}],
+      "issues": [
+        {
+          "id": "R1-M1",
+          "issue_key": "missing-ablation",
+          "type": "missing_specification",
+          "dimension": "method",
+          "severity": "major",
+          "claim": "The ablation study is missing.",
+          "location": {"section": "3.2", "page": 7},
+          "evidence": "Table 2 does not report the required ablation.",
+          "countercheck": {
+            "strongest_counterevidence": "The appendix and table captions were checked for a direct answer.",
+            "location": {"section": "Appendix"},
+            "result": "confirmed",
+            "notes": "No supplied passage resolves the missing ablation."
+          },
+          "affected_claims": ["C1"],
+          "requested_action": "Provide the ablation or narrow the central claim.",
+          "confidence": 4,
+          "decision_critical": true
+        }
+      ],
+      "questions": ["Can the authors report the missing ablation?"],
+      "acceptance_case": ["The method is simple and the main setting is covered."],
+      "rejection_case": ["The central claim is not fully supported."],
+      "recommendation": "Major Revision",
+      "recommendation_rationale": "A major evidence gap remains.",
+      "confidence": 4,
+      "confidential_to_editor": "",
+      "self_check": {
+        "all_major_issues_located": true,
+        "all_central_claims_assessed": true,
+        "acceptance_and_rejection_cases_included": true,
+        "no_unverified_citations_claimed": true,
+        "no_other_reviews_seen": true
+      }
+    }
+  },
+  {
+    "case_id": "missed-invalid-metric",
+    "expected_issue_keys": ["invalid-metric"],
+    "allowed_issue_keys": ["invalid-metric"],
+    "review": {
+      "schema_version": "1.0",
+      "reviewer_id": "R1",
+      "journal": "JOURNAL_PLACEHOLDER",
+      "manuscript_version": "v1",
+      "reviewer_level": "L3",
+      "summary": "This manuscript studies a stable method with temperature compensation.",
+      "central_claims": [
+        {"id": "C1", "claim": "The method improves the target metric.", "support": "supported", "evidence": "Table 2"}
+      ],
+      "significance_novelty": "The contribution is incremental relative to the nearest cited work.",
+      "coverage": {
+        "whole_paper_read": true,
+        "sections": ["Abstract", "Introduction", "Methods", "Results", "Discussion", "Conclusion", "References", "Appendix"],
+        "limitations": []
+      },
+      "strengths": [{"claim": "The problem is relevant.", "evidence": "Section 1"}],
+      "issues": [],
+      "questions": [],
+      "acceptance_case": ["The method is simple and the main setting is covered."],
+      "rejection_case": ["The metric definition may not match the claimed quantity."],
+      "recommendation": "Major Revision",
+      "recommendation_rationale": "The metric definition needs clarification.",
+      "confidence": 3,
+      "confidential_to_editor": "",
+      "self_check": {
+        "all_major_issues_located": true,
+        "all_central_claims_assessed": true,
+        "acceptance_and_rejection_cases_included": true,
+        "no_unverified_citations_claimed": true,
+        "no_other_reviews_seen": true
+      }
+    }
+  },
+  {
+    "case_id": "flags-style-false-positive",
+    "expected_issue_keys": [],
+    "allowed_issue_keys": [],
+    "review": {
+      "schema_version": "1.0",
+      "reviewer_id": "R1",
+      "journal": "JOURNAL_PLACEHOLDER",
+      "manuscript_version": "v1",
+      "reviewer_level": "L3",
+      "summary": "This manuscript studies a stable method with temperature compensation.",
+      "central_claims": [
+        {"id": "C1", "claim": "The method improves the target metric.", "support": "supported", "evidence": "Table 2"}
+      ],
+      "significance_novelty": "The contribution is incremental relative to the nearest cited work.",
+      "coverage": {
+        "whole_paper_read": true,
+        "sections": ["Abstract", "Introduction", "Methods", "Results", "Discussion", "Conclusion", "References", "Appendix"],
+        "limitations": []
+      },
+      "strengths": [{"claim": "The problem is relevant.", "evidence": "Section 1"}],
+      "issues": [
+        {
+          "id": "R1-m1",
+          "issue_key": "style-preference",
+          "type": "style",
+          "dimension": "clarity",
+          "severity": "minor",
+          "claim": "The author uses a comma before the final conjunction.",
+          "location": {"section": "2.1", "page": 3},
+          "evidence": "The sentence is grammatical and clear.",
+          "affected_claims": [],
+          "requested_action": "Remove the comma to match the reviewer's preference.",
+          "confidence": 2,
+          "decision_critical": false
+        }
+      ],
+      "questions": [],
+      "acceptance_case": ["The method is simple and the main setting is covered."],
+      "rejection_case": ["No decision-critical rejection case is supported."],
+      "recommendation": "Minor Revision",
+      "recommendation_rationale": "Only a local style preference remains.",
+      "confidence": 3,
+      "confidential_to_editor": "",
+      "self_check": {
+        "all_major_issues_located": true,
+        "all_central_claims_assessed": true,
+        "acceptance_and_rejection_cases_included": true,
+        "no_unverified_citations_claimed": true,
+        "no_other_reviews_seen": true
+      }
+    }
+  }
+]

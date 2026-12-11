@@ -46,5 +46,5 @@
   "data_availability_policy": null,
   "genai_declaration_policy": null,
   "metrics_year": null,
-  "notes": "只填写官方页面核实过的内容；未核实字段留空并在此说明。pack 必须对应 Stage 0 锁定的期刊，不能跨刊共用。impact_factor_status 为 verified/unverified；min_reviewers 仅来自官方 Guide，未核验留空。submission_file_requirements 与 cover_letter_questions 用于 Real Submission File Advisory 和投稿合规检查；输入文件格式本身不构成拒稿理由。"
+  "notes": "只填写官方页面核实过的内容；未核实字段留空并在此说明。pack 必须对应 Stage 0 锁定的期刊，不能跨刊共用。impact_factor_status 为 verified/unverified；min_reviewers 仅来自官方 Guide，未核验留空。submission_file_requirements 与 cover_letter_questions 用于 Real Submission File Advisory 和投稿合规检查；利益冲突声明为正式投稿必交项，但初筛缺失只标记并提醒，其余声明与文件缺失只作建议；输入文件格式本身不构成拒稿理由。"
 }
