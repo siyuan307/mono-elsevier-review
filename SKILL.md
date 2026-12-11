@@ -1,13 +1,13 @@
 ---
 name: mono-elsevier-review
-description: Elsevier 期刊审稿全流程模拟与预审：编辑初筛（desk reject/退回/送外审，硬限额不分刊级直拒）、按期刊 Guide 与影响因子建立同质审稿人池（非顶刊首轮最少 3 人、顶刊至少 5 人）、独立子代理外审（主报告 major ≤16，minor 单独“额外需要注意”）、结构化问题级聚合、冻结后编辑取证审计与冲突追加、汇总决定（大修/小修/拒稿/拒稿重投；Elsevier 大修窗口按 1 个月，AI 估算工作量超期走拒稿重投）、修回 point-by-point response 与再送审。初筛与外审分阶段：初筛完成后先报告，送审需用户确认。用于用户想模拟 Elsevier 审稿、投稿前压力测试、虚拟审稿人、写审稿报告/决定信，或拿到真实审稿意见后写回复信。启动时先交互询问意向期刊，支持全名/缩写/模糊匹配与多候选消歧。触发词：Elsevier 审稿、爱斯维尔审稿、模拟审稿、预审、送审、大修、小修、拒稿、拒稿重投、审稿意见回复、response letter。
+description: Elsevier 期刊审稿全流程模拟与预审：编辑初筛（desk reject/退回/送外审，硬限额不分刊级直拒）、按期刊 Guide 与影响因子建立同质审稿人池（非顶刊首轮最少 3 人、顶刊至少 5 人）、独立子代理外审（主报告 major ≤16，minor 并入单人报告，每条意见含发现来源）、结构化问题级聚合、冻结后编辑取证审计与冲突追加、汇总决定（大修/小修/拒稿/拒稿重投；Elsevier 大修窗口按 1 个月，AI 估算工作量超期走拒稿重投）、修回 point-by-point response 与再送审。初筛与外审分阶段：初筛完成后先报告，送审需用户确认。默认按用户语言同时交付 Markdown 与 Word，只有明确要求时才输出双语。用于用户想模拟 Elsevier 审稿、投稿前压力测试、虚拟审稿人、写审稿报告/决定信，或拿到真实审稿意见后写回复信。启动时先交互询问意向期刊，支持全名/缩写/模糊匹配与多候选消歧。触发词：Elsevier 审稿、爱斯维尔审稿、模拟审稿、预审、送审、大修、小修、拒稿、拒稿重投、审稿意见回复、response letter。
 ---
 
 # Elsevier 审稿全流程模拟
 
 ## Overview
 
-把一篇稿件放进模拟的 Elsevier 编辑部流水线：编辑初筛 → 按 Guide/IF 建同质审稿人池 → 独立子代理外审 → 问题级聚合与冲突追加 → 编辑决定 → 修回回复 → 再送审 → 终审报告。审稿人同领域、同水平、同一评审表，不分配互补画像；差异来自独立阅读，不来自预设偏好。每个阶段产出两份**完整、独立**的对外报告（内部 JSON/聚合文件除外）：英文正式稿（`_en.md`）与中文完整稿（`_zh.md`）。中文稿不是摘要，是可单独阅读、单独执行的完整版本。
+把一篇稿件放进模拟的 Elsevier 编辑部流水线：编辑初筛 → 按 Guide/IF 建同质审稿人池 → 独立子代理外审 → 问题级聚合与冲突追加 → 编辑决定 → 修回回复 → 再送审 → 终审报告。审稿人同领域、同水平、同一评审表，不分配互补画像；差异来自独立阅读，不来自预设偏好。默认按用户语言只输出一种版本，并同时交付 Markdown 与 Word；只有用户明确要求时才输出 EN/ZH 双语。初筛只交付一份编辑决定信，外审交付一份决定邮件加每位审稿人各一份报告，所有意见均包含发现来源。
 
 ## 三种模式
 
@@ -44,7 +44,7 @@ description: Elsevier 期刊审稿全流程模拟与预审：编辑初筛（desk
 
 | 用户选择 | 行为 |
 |---|---|
-| **启用** | 执行 Stage 1：技术预检 → Scope → 学术初筛 → Desk Decision。`Desk Reject` / `Return to Author` 报告后结束；`Send for Review` 先进入 Stage 1.5 报告并询问用户，确认后才进入 Stage 2。 |
+| **启用** | 执行 Stage 1：技术预检 → Scope → 学术初筛 → Desk Decision。`Return to Author` 报告后结束；`Desk Reject` 与 `Send for Review` 都先进入 Stage 1.5 报告并显式询问用户，确认后才进入 Stage 2。 |
 | **不启用** | **完全跳过 Stage 1**：不跑 preflight、不做 Scope 检索、不生成 Desk Decision/分析文档，直接进入 Stage 1.5：报告已跳过初筛，并询问用户是否进入审稿人审稿；确认后才进入 Stage 2。 |
 
 - **full 模式**：用交互式提问工具询问：
@@ -107,56 +107,30 @@ description: Elsevier 期刊审稿全流程模拟与预审：编辑初筛（desk
 
 ```
 <output>/elsevier-runs/<YYYYMMDD>-<slug>/
-├── 00_intake.md                       # 内部工作记录：参数、假设、Journal Resolution、desk_screening 开关与文件清单、稿件摘要
-├── 01_desk/
-│   ├── journal_pack.json                       # 本次期刊的官方规则 pack（从 Stage 0 期刊官网生成）
-│   ├── preflight_zh.md                         # 技术预检内部记录（脚本输出）
-│   ├── desk_decision.json                      # 结构化初筛结论（理由码/证据；渲染器输入）
-│   ├── screening_en.md  screening_zh.md        # 初筛备忘（Scope 卡、学术评估、Decision Ledger）
-│   ├── decision_letter_en.md  decision_letter_zh.md       # 拒稿/退回：英文信 + 中文全信
-│   ├── desk_reject_analysis_zh.md             # 仅 Desk Reject：中文详细分析
-│   └── send_for_review_letter_en.md  send_for_review_letter_zh.md  # 仅送审时生成
-├── 02_assignment/
-│   ├── reviewer_pool.json                     # 同质审稿人池与 JIF 校准
-│   ├── reviewer_ledger.json                   # 邀请/接受/完成/替换与累计记录
-│   ├── packets/
-│   │   ├── R1/  R2/  R3/ ...                  # 每人一个隔离 packet（稿件/pack/表单/schema）
-│   ├── assignment_en.md  assignment_zh.md      # 编辑部内部配人备忘（模拟）
-├── 03_round1/
-│   ├── reviewer1.json  reviewer2.json ...      # 结构化审稿输出（聚合脚本输入）
-│   ├── bundles/reviewer1_bundle.json ...       # 双语 summary/comments/additional_notes（决定邮件输入；聚合脚本忽略）
-│   ├── reviewer1_en.md  reviewer1_zh.md        # 每位审稿人的主报告（major ≤16）
-│   ├── reviewer1_en.docx  reviewer1_zh.docx    # 同内容 Word
-│   ├── reviewer1_additional_notes_en/zh.md     # Minor issues：额外需要注意（不进决定邮件）
-│   ├── reviewer1_additional_notes_en/zh.docx   # 同内容 Word
-│   ├── reviewer2_en.md  reviewer2_zh.md ...
-│   └── aggregation/
-│       ├── review_matrix.json                  # 问题级矩阵
-│       ├── forensic_audit.json                 # 冻结后编辑取证审计（与审稿人共识分开）
-│       ├── forensic_audit_zh.md                # 编辑审计可读报告
-│       ├── contradiction_report.json           # 冲突/R_adj 触发/污染检查/审计发现
-│       └── editor_brief_zh.md                  # 编辑用中文简报
-├── 04_decision_r1/
-│   ├── workload_assessment_zh.md               # 修回工作量评估（Elsevier 1 个月窗口 -> Major / Reject and Resubmit）
-│   ├── decision_email.json                     # 双语 bundle：编辑总评 + 各 Reviewer 意见
-│   ├── decision_email_en.md  decision_email_zh.md
-│   └── decision_email_en.docx  decision_email_zh.docx
-├── 05_revision/
-│   ├── plan_en.md  plan_zh.md                  # 逐条修订计划
-│   └── response_en.md  response_zh.md          # point-by-point 回信
-├── 06_round2/
-│   ├── reviewer1.json  reviewer2.json ...      # 再审结构化输出
-│   ├── reviewer1_en.md  reviewer1_zh.md ...
-│   ├── reviewer1_en.docx  reviewer1_zh.docx ...
-│   ├── aggregation/                            # 再审冲突报告
-│   ├── decision_email.json                     # 再审双语 bundle
-│   ├── decision_email_en.md  decision_email_zh.md
-│   └── decision_email_en.docx  decision_email_zh.docx
-└── 07_final/
-    └── report_en.md  report_zh.md
+├── 00_intake.md                       # 内部：参数、假设、Journal Resolution、文件清单
+├── 01_desk/                           # 内部：journal_pack / preflight / desk_decision / screening memo
+├── 02_assignment/                     # 内部：reviewer_pool / ledger / packets / assignment memo
+├── 03_round1/                         # 内部：reviewerN.json / bundles / aggregation / forensic audit
+├── 04_decision_r1/                    # 内部：workload assessment / decision_email.json
+├── 05_revision/                       # 可选：内部修订计划与 response 数据
+├── 06_round2/                        # 可选：再审内部文件
+├── 07_final/                          # 可选：终审内部数据
+└── deliverables/                      # 只把这里作为用户交付
+    ├── 初筛/
+    │   ├── editor_decision.md
+    │   └── editor_decision.docx
+    └── 独立审稿/
+        ├── md格式/
+        │   ├── decision_email.md
+        │   ├── reviewer_1.md
+        │   └── ...
+        └── word格式/
+            ├── decision_email.docx
+            ├── reviewer_1.docx
+            └── ...
 ```
 
-文件名、编号与标题在 EN/ZH 两版中严格一一对应，便于对照。
+默认按用户语言只生成一种语言；用户明确要求双语时，文件名加 `_en`／`_zh`。Markdown 与 Word 都是默认交付格式。内部 JSON、packet、矩阵、台账和审计文件不进入交付清单。
 
 ## Stage 1 编辑初筛（Desk Screening → Desk Decision）
 
@@ -233,14 +207,13 @@ python scripts/preflight_desk.py <manuscript> \
 
 1. 写 `01_desk/desk_decision.json`：`journal` 必须是 Stage 0 锁定的期刊全名；渲染前与 `00_intake.md` 的 `Journal Resolution` 全名核对，不一致就停止。按 `references/desk-decision-reasons.md` 从初筛结果选主因（1 个）+ 次因（最多 2 个），填 `evidence / where / source / confidence / finding_zh / fixes_zh`。理由自动选，不写死 novelty；`format` 单独出现只能 `Return to Author`；**页数/参考文献/摘要/标题/关键词/highlights 等硬限额超标用 `hard_limit` 作主因，不分刊级直接 Desk Reject**；已核实的作者身份/贡献矛盾或诚信问题用 `compliance` / `ethics`；缺利益冲突声明只标记并提醒正式投稿必须提交，其余声明与文件缺失只进建议，不得作为桌拒理由。**其余已核实触发点写入 `additional_triggers`，决定信和桌拒分析必须逐条写全，不得只列主因+次因。**
 2. 运行：
-   `python scripts/render_desk_decision.py 01_desk/desk_decision.json --out-dir 01_desk [--docx]`
-   `--docx` 可选；环境缺少 `python-docx` 时只生成 Markdown，并在交付中注明 Word 未生成。
-3. 输出：
-   - `Desk Reject` → `decision_letter_en.md`（英文信）+ `decision_letter_zh.md`（完整中文信）+ `desk_reject_analysis_zh.md`（中文详细分析，R1/R2 与信件理由段对应）。
-   - `Return to Author` → 英文信 + 中文全信，无分析文档。
-   - `Send for Review` → `send_for_review_letter_en.md` + `_zh.md`；不复用样例中的真实 tracking UUID、微信签名链接或编辑部签名。
-   - 含 `submission_file_advisory` 时生成 `submission_file_advisory_en.md` / `_zh.md`；`--docx` 时上述 Markdown 均生成同名 `.docx`。
-4. 每个 Desk Decision 输出还必须包含 **Real Submission File Advisory（真实投稿文件提示）**：本 skill 接受 PDF / DOCX / TeX / Markdown / TXT 作为审阅输入，**上传格式不构成拒稿理由**；但必须显式告诉用户哪些格式不能用于真实投稿、真实投稿需要哪些文件（可编辑源文件、单独 highlights、cover letter、声明、签署协议、图件等）。该提示是输出层清单，不写入 `desk_decision` 的 `reasons`。
+   `python scripts/render_desk_decision.py 01_desk/desk_decision.json --out-dir deliverables/初筛 --lang auto`
+   默认同时生成 Markdown 与 Word；缺少 `python-docx` 时明确报错，不静默降级。只有用户明确要求双语时使用 `--lang both`。
+3. 输出：只生成一个用户语言版本的编辑决定信，并同时交付 Markdown 与 Word：
+   - `deliverables/初筛/editor_decision.md`
+   - `deliverables/初筛/editor_decision.docx`
+   - 决定、主因/次因、全部触发点、Scope、学术初筛摘要、重投建议、待确认事项与真实投稿注意事项全部合并在这一个文件中；不再单独生成初筛备忘、桌拒分析或 advisory 文件。
+4. 每个 Desk Decision 必须包含 **Real Submission File Advisory（真实投稿文件提示）**：本 skill 接受 PDF / DOCX / TeX / Markdown / TXT 作为审阅输入，**上传格式不构成拒稿理由**；但必须显式告诉用户哪些格式不能用于真实投稿、真实投稿需要哪些文件（可编辑源文件、单独 highlights、cover letter、声明、签署协议、图件等）。该提示是决定信中的注意事项，不写入 `desk_decision` 的 `reasons`。
 
 初筛宽严按分区档位（经验值，**仅用于初筛，不用于外审配人**；见 `references/elsevier-workflow.md`）：一区/顶刊最严，三四区明显宽容。Scope 不符是独立拒稿理由；scope 符合不保证送审。**硬性限额（页数、参考文献、摘要、标题、关键词、highlights）一旦超标，任何分区都直接 `Desk Reject`（`hard_limit`），不因“可修复”退回。**
 
@@ -249,7 +222,12 @@ python scripts/preflight_desk.py <manuscript> \
 初筛（或跳过初筛）后，先向用户报告，不得自动进入 Stage 2：
 
 - 报告内容：Desk Decision（或 `desk_screening: skipped`）、主因/次因、全部立即拒稿触发点、Scope 结论、学术初筛摘要、产出文件与 Real Submission File Advisory。
-- `Desk Reject` / `Return to Author`：报告后结束；不进入 Stage 2。
+- `Return to Author`：报告后结束；不进入 Stage 2。
+- `Desk Reject`：报告后必须显式询问是否覆盖初筛结论继续外审：
+  - question：`初筛结果为 Desk Reject，是否仍要进入审稿人审稿？`
+  - options：`结束，只保留初筛报告（推荐）` / `覆盖初筛结论，继续外审`
+  - 只有用户明确选择“覆盖初筛结论，继续外审”，才执行 Stage 2；默认不得继续。
+  - 覆盖时必须在 `00_intake.md` 记录 `desk_reject_overridden: true`、`override_reason`、`overridden_at`，并保留原 `desk_decision.json` 与初筛决定信不变。
 - `Send for Review`：报告后用交互式提问询问：
   - question：`初筛结果为送审，是否进入审稿人审稿？`
   - options：`进入外审（推荐）` / `暂不送审，只保留初筛报告`
@@ -274,12 +252,13 @@ python scripts/preflight_desk.py <manuscript> \
 
 **硬性要求：每位审稿人必须由一个 fresh-context 子代理执行。** 用 Qoder `Agent` 工具并行启动 n 个审稿子代理；无法启动子代理时停止，不得降级为同一上下文连续写多份。完整协议、prompt 和 schema 见 `references/reviewer-protocol.md` 与 `assets/reviewer-output.schema.json`。
 
-- 每个子代理只读自己的 packet：manuscript + journal pack + review form + reviewer profile + schema；不读 desk decision、预检、编辑笔记、其他审稿人输出。
+- 每个子代理只读自己的 packet：manuscript + journal pack + review form + reviewer profile + schema + review-style；不读 desk decision、预检、编辑笔记、其他审稿人输出。
 - 所有子代理返回前，主 Agent 不写任何 `reviewerN.json`；避免后续审稿人通过文件系统读到。
 - 所有审稿人使用 `reviewer-protocol.md` 的同一套 prompt；只有 reviewer_id 和 level_expectation 不同；不写“你是方法/统计/应用专家”。
-- 输出 `reviewerN.json`；主 Agent 按 `assets/reviewer-output.schema.json` 检查字段，不合格让该审稿人重做，不得由编辑补写；合格后再生成 `reviewerN_en.md/_zh.md`，中英文结构一一对应。
-- 每位审稿人同时输出 `reviewerN_bundle.json`（双语 `summary` / `comments` / `additional_notes`）；主 Agent 校验 `en/zh` 非空后放入 `03_round1/bundles/`，供 Stage 4 决定邮件。`aggregate_reviews.py` 会忽略 `*_bundle.json`，只聚合 `reviewerN.json`。
-- 每位审稿人必须：全文阅读（长稿分段并保留页码/章节锚点）、提交 `coverage` 覆盖记录、评估 central claims、写 acceptance case 和 rejection case、每个 major issue 有稳定 `issue_key`、位置/证据/影响/最小修正/severity/confidence，并提交 `countercheck` 最强反证复核、提交前自检。**Major issues 最多 16 条，不是配额：可以少于 16，甚至没有；Minor issues 不进入主报告，写入 `additional_notes`，输出为 `reviewerN_additional_notes_en/zh.md`（中文“额外需要注意”）。**
+- 输出 `reviewerN.json`；主 Agent 按 `assets/reviewer-output.schema.json` 检查字段，不合格让该审稿人重做，不得由编辑补写。最终单人报告在 Stage 4 统一渲染，不再为每位审稿人拆出主报告和 additional notes 两套文件。
+- 每位审稿人同时输出 `reviewerN_bundle.json`；每条 `comments` / `additional_notes` 必须是结构化对象，包含 `text:{en,zh}`、`discovery:{en,zh}`、severity、location、confidence。主 Agent 校验后放入 `03_round1/bundles/`，供 Stage 4 决定邮件与单人报告。`aggregate_reviews.py` 会忽略 `*_bundle.json`，只聚合 `reviewerN.json`。
+- 每位审稿人必须：全文阅读（长稿分段并保留页码/章节锚点）、提交 `coverage` 覆盖记录、评估 central claims、写 acceptance case 和 rejection case、每个 major issue 有稳定 `issue_key`、位置/证据/影响/最小修正/severity/confidence，并提交 `countercheck` 最强反证复核与 `discovery_trace` 发现来源、提交前自检。**Major issues 最多 16 条，不是配额；Minor issues 放入 `additional_notes`，渲染时并入同一单人报告。**
+- 冻结前按 `references/review-style.md` 做反防御性风格 pass：只重写 bundle 的 `text` 与 `discovery` 表达，不改问题、证据、严重度、置信度和推荐决定；主 Agent 收到 bundle 后运行 `scripts/review_style_lint.py`，error 必须修复，warning 人工判断。`reviewerN.json` 是内部结构化文件，不直接渲染。
 - 可疑引用可核查 Crossref/OpenAlex/arXiv；无法核实写 `unverified`，不得断言造假；编辑侧另做引用审查。
 - 禁止：编造引用/数字/结果、把未核实写成缺陷、引用其他审稿人、预设严苛/宽松、强制三人意见不同。
 - 生成后运行 `scripts/aggregate_reviews.py` 做问题级聚合与污染检查（Stage 3.5）。
@@ -294,7 +273,7 @@ python scripts/aggregate_reviews.py 03_round1 --out 03_round1/aggregation \
   --audit 03_round1/aggregation/forensic_audit.json
 ```
 
-审稿报告冻结后，编辑先按 `references/evidence-audit.md` 完成七层取证一致性审计，再运行聚合。聚合器强制校验人数（L1–L3 ≥3，L4–L5 ≥5）、同水平、同期刊、同稿件版本与唯一 reviewer_id；审计的期刊/轮次/版本必须与审稿报告绑定。脚本输出 `review_matrix.json`、`forensic_audit.json`、`forensic_audit_zh.md`、`contradiction_report.json`、`editor_brief_zh.md`。审计发现与审稿人共识分开；阻断性审计设置 `decision_blocked: true` 并返回退出码 3，必须先由编辑处理。编辑按 `reviewer-protocol.md` 处理：
+审稿报告冻结后，编辑先按 `references/evidence-audit.md` 完成七层取证一致性审计，再运行聚合。聚合器强制校验人数（L1–L3 ≥3，L4–L5 ≥5）、同水平、同期刊、同稿件版本与唯一 reviewer_id；审计的期刊/轮次/版本必须与审稿报告绑定。脚本输出 `review_matrix.json`、`forensic_audit.json`、`forensic_audit_zh.md`、`contradiction_report.json`、`editor_brief_zh.md`，这些均为内部文件，不进入交付目录。审计发现与审稿人共识分开；阻断性审计设置 `decision_blocked: true` 并返回退出码 3，必须先由编辑处理。编辑按 `reviewer-protocol.md` 处理：
 
 - **事实冲突**（一人说缺失、一人说已有）→ 编辑查原文，不加 R_adj。
 - **推荐无明确多数（如 1:1:1）**、**致命缺陷 vs 接受/小修**、**关键问题 1:1** → 从同一池、同一 level 加 R_adj。
@@ -320,20 +299,20 @@ python scripts/aggregate_reviews.py 03_round1 --out 03_round1/aggregation \
 **这份决定邮件就是发给作者的完整审稿意见，不再另生成一封决定信。** 按 `references/output-templates.md` E 的决定邮件形态：
 
 1. 写 `04_decision_r1/decision_email.json`（schema: `assets/review-bundle.schema.json`；模板: `assets/review-bundle-template.json`；审稿人内容来自 `03_round1/bundles/reviewerN_bundle.json`）：
-   - `manuscript_id / title / title_zh / journal / author_name / decision`；`decision` 可为 Accept / Minor Revision / Major Revision / Reject and Resubmit / Reject（Elsevier 按 1 个月工作量规则）
+   - `manuscript_id / title / title_zh / journal / author_name / language / decision`；`language` 为 `en` 或 `zh`，控制默认交付语言
    - `editor_summary`：编辑自己的 2–4 句总评，英文 + 中文完全对应；不改写审稿人原话
-   - `reviewers[]`：`reviewer_id`、`record_number`（可保留真实记录号的跳号；不填则顺序编号）、可选 `summary`、`comments[]`、可选 `additional_notes[]`；每条 comment/note 必须有 `en` 和 `zh`，内容逐条对应
+   - `reviewers[]`：`reviewer_id`、`record_number`、可选 `summary`、`comments[]`（可为空）、可选 `additional_notes[]`；每条 comment/note 必须包含 `text:{en,zh}` 与 `discovery:{en,zh}`，并可含 severity、location、confidence
    - **保留各 Reviewer 分节原文，不按主题合并、不改写、不删条**；密评不写入；minor issues 只放 `additional_notes`，不放进主 `comments`
    - 可选 `associate_editor_metareview`；`include_login_note` / `include_anti_fraud_note` 默认 true
-2. 运行：
-   `python scripts/render_review_docs.py 04_decision_r1/decision_email.json --decision-out 04_decision_r1 --reviewer-out 03_round1`
-   环境缺少 `python-docx` 时加 `--no-docx`，只生成 Markdown，并在交付中注明 Word 未生成。
+2. 先运行风格检查，再渲染：
+   `python scripts/review_style_lint.py 04_decision_r1/decision_email.json --out 04_decision_r1/review_style_report.json`
+   `python scripts/render_review_docs.py 04_decision_r1/decision_email.json --out-dir deliverables/独立审稿 --lang auto`
+   风格 error 必须修复；renderer 也会再次拦截 error。默认同时生成 Markdown 与 Word；缺少 `python-docx` 时明确报错，不静默降级。只有用户明确要求双语时使用 `--lang both`。
 3. 输出：
-   - `04_decision_r1/decision_email_en.md` + `_zh.md` + 同名 `.docx`：完整决定邮件（稿件信息、决定、编辑总评、各 Reviewer 分节、可选 AE 综合意见、防诈骗提示）
-   - `03_round1/reviewerN_en.md/_zh.md` + 同名 `.docx`：每位审稿人的独立中英主报告（summary/significance/strengths/major ≤16/questions/recommendation rationale）
-   - `03_round1/reviewerN_additional_notes_en/zh.md` + 同名 `.docx`：Minor issues 的“额外需要注意”文件，不进入决定邮件正文
-4. 中文稿与英文稿结构、编号、Reviewer 顺序、意见条数完全一致；Reviewer 原话逐条对应，不允许中文版增删。
-5. 再审（Stage 6）用同一 renderer，输出到 `06_round2/`；文件名仍为 `decision_email_*`。
+   - `deliverables/独立审稿/md格式/decision_email.md` 与 `word格式/decision_email.docx`：完整决定邮件（稿件信息、决定、编辑总评、各 Reviewer 分节、可选 AE 综合意见、防诈骗提示）
+   - `deliverables/独立审稿/md格式/reviewer_N.md` 与 `word格式/reviewer_N.docx`：每位审稿人一份报告，合并 summary、recommendation、major/minor 意见；每条意见包含“发现来源”
+4. 默认只输出用户语言；双语模式下文件名加 `_en`／`_zh`，结构、编号、Reviewer 顺序、意见条数完全一致。
+5. 再审（Stage 6）用同一 renderer，输出到 `deliverables/独立审稿/`；文件名规则相同。
 
 ## Stage 5 修回（Revision & Response）
 
@@ -356,7 +335,7 @@ Changes made: Section 3.2, page 7, lines 120-135; new Fig. 4; ...
 
 ```
 python scripts/render_review_docs.py 06_round2/decision_email.json \
-  --decision-out 06_round2 --reviewer-out 06_round2
+  --out-dir deliverables/独立审稿 --lang auto
 ```
 
 每轮更新 `reviewer_ledger.json`，累计记录与活跃人数分开。默认最多 2 轮，用户可指定更多；再审只核查原意见落实，新致命问题才允许新开意见。
@@ -368,18 +347,19 @@ python scripts/render_review_docs.py 06_round2/decision_email.json \
 - 接收前景定性简评（低/中/高 + 理由），不做"保证接收"结论
 - 给作者的可执行清单（按优先级）
 
-## 双语规则（硬性）
+## 语言与交付规则（硬性）
 
-- 每个**对外可读阶段报告**都是两份完整文件：`_en.md` 与 `_zh.md`，结构、编号、结论一一对应。
-- 内部文件（`reviewerN.json`、`packets/`、`review_matrix.json`、`contradiction_report.json`、`editor_brief_zh.md`、`reviewer_pool.json`、`reviewer_ledger.json`、`decision_email.json`）按机器/内部格式保存，不强制双语。
-- 英文稿是正式可交付文本；中文稿是完整对应稿，不是摘要。
-- 用户另行要求时，可再生成合并对照版 `_bilingual.md`（左右分节或逐段对照），默认不生成。
+- 默认根据用户当前语言只输出一种语言；在 `desk_decision.json` / `decision_email.json` 中写 `language: en|zh`，renderer 用 `--lang auto` 读取。
+- 只有用户明确要求双语时使用 `--lang both`；此时文件名加 `_en`／`_zh`，内容结构、编号、结论一一对应。
+- Markdown 与 Word 都是默认交付格式；缺少 `python-docx` 时明确报错，不静默降级。
+- 内部文件（`reviewerN.json`、`packets/`、`review_matrix.json`、`contradiction_report.json`、`editor_brief_zh.md`、`reviewer_pool.json`、`reviewer_ledger.json`、`decision_email.json` 等）不进入交付目录。
+- 用户另行要求时，可再生成合并对照版 `_bilingual.md`，默认不生成。
 
 ## 护栏
 
 - 期刊必须经 Stage 0 锁定；不得用“默认期刊”或“按主题推断”代替用户确认。
 - **输入格式不设门槛**：PDF / DOCX / TeX / Markdown / TXT 均可用于模拟；不得因用户上传格式拒稿。**输出必须包含 Real Submission File Advisory**，显式列出真实投稿不接受的格式与真实投稿所需文件；该提示不进入拒稿理由。
-- **初筛与审稿人审稿必须分开**：初筛完成先向用户报告；只有 `Send for Review` 且用户明确确认后，才进入 Stage 2；不得在 full 模式下自动送审。
+- **初筛与审稿人审稿必须分开**：初筛完成先向用户报告；`Send for Review` 或用户显式覆盖 `Desk Reject` 后，才可进入 Stage 2；不得在 full 模式下自动送审。
 - **硬性限额不分刊级直接拒稿**：页数、参考文献、摘要词数、标题字符、关键词数量、highlights 条数/字符等 Guide 硬限额一旦超高置信超标，`hard_limit` 作主因，Desk Reject；不得降级为 Return to Author。
 - 审稿人数按 Guide：非顶刊最少 3 份、顶刊至少 5 份完成报告；审稿人水平按 JIF 校准；期限、初筛松紧仍为经验值，标注"经验值，非 Elsevier 官方规定"。
 - 审稿人必须由独立子代理执行；不得在同一上下文连续写三份。
@@ -399,6 +379,7 @@ python scripts/render_review_docs.py 06_round2/decision_email.json \
 - `references/elsevier-workflow.md` — 流程、初筛档位、决定矩阵、期限经验值、信件规范
 - `references/reviewer-pool.md` — 同质审稿人池、人数规则、JIF 水平校准、R_adj 与台账
 - `references/reviewer-protocol.md` — 独立子代理隔离、reviewer prompt、结构化输出、冲突仲裁
+- `references/review-style.md` — 反防御性写作、人类化风格与冻结前风格 pass
 - `references/evidence-audit.md` — 覆盖记录、最强反证复核、冻结后七层编辑取证审计
 - `references/output-templates.md` — 各阶段中英模板骨架（含配人备忘、外审报告、聚合简报）
 - `assets/journal-packs/_template.json` — 通用期刊 pack 模板（没有默认期刊；含 JIF/min_reviewers 字段）
@@ -413,7 +394,8 @@ python scripts/render_review_docs.py 06_round2/decision_email.json \
 - `scripts/preflight_desk.py` — 技术预检脚本（FAIL/FLAG/INFO/SKIP；不判断 scope/novelty/质量）
 - `scripts/forensic_audit.py` — 校验并渲染冻结后编辑取证审计（Markdown + JSON）
 - `scripts/aggregate_reviews.py` — 问题级聚合、冲突/R_adj 触发、污染检查、编辑审计纳入
-- `scripts/render_review_docs.py` — 渲染完整决定邮件与单人审稿意见（Markdown + Word）
-- `scripts/render_desk_decision.py` — 按 `desk_decision.json` 渲染英文信、中文全信、中文分析文档
-- `tests/test_resolve_journal.py`、`tests/test_preflight_desk.py`、`tests/test_render_desk_decision.py`、`tests/test_aggregate_reviews.py`、`tests/test_render_review_docs.py`、`tests/test_forensic_audit.py`、`tests/test_evaluation.py` — 回归测试
+- `scripts/review_style_lint.py` — 检查编辑总评与审稿意见中的防御性/AI 腔，error 阻断渲染
+- `scripts/render_review_docs.py` — 在 `md格式`／`word格式` 中渲染决定邮件与单人审稿报告（含发现来源）
+- `scripts/render_desk_decision.py` — 按 `desk_decision.json` 渲染单语言编辑决定信（Markdown + Word）
+- `tests/test_resolve_journal.py`、`tests/test_preflight_desk.py`、`tests/test_render_desk_decision.py`、`tests/test_aggregate_reviews.py`、`tests/test_render_review_docs.py`、`tests/test_review_style_lint.py`、`tests/test_forensic_audit.py`、`tests/test_evaluation.py` — 回归测试
 - `evaluation/run_evaluation.py` — 金标行为评测（召回、误报、证据完整性；`--enforce` 门禁）

@@ -243,15 +243,6 @@ def validate(data: dict) -> None:
                     raise ValueError(f"{code} 缺少 {key}")
             if not entry.get("fixes_zh"):
                 raise ValueError(f"{code} 缺少 fixes_zh")
-        for idx, entry in enumerate(data.get("additional_triggers") or [], 1):
-            code = str(entry.get("code") or "").strip()
-            if code not in REASONS:
-                raise ValueError(f"additional_triggers 第 {idx} 项理由未知: {code or '空'}")
-            for key in ("finding_en", "finding_zh", "evidence", "where", "source"):
-                if not str(entry.get(key) or "").strip():
-                    raise ValueError(f"additional_triggers 第 {idx} 项缺少 {key}")
-            if not entry.get("fixes_zh"):
-                raise ValueError(f"additional_triggers 第 {idx} 项缺少 fixes_zh")
         if "scope" in reasons:
             scope_conclusion = str(data.get("scope_conclusion") or "").strip()
             if scope_conclusion not in {"in-scope", "adjacent", "out-of-scope"}:
@@ -291,6 +282,18 @@ def validate(data: dict) -> None:
         if not data.get("required_fixes_en") or not data.get("required_fixes_zh"):
             raise ValueError("return_to_author 需要 required_fixes_en 和 required_fixes_zh")
     # send_for_review: optional tracking_url; no extra required fields
+
+    for idx, entry in enumerate(data.get("additional_triggers") or [], 1):
+        if not isinstance(entry, dict):
+            raise ValueError(f"additional_triggers 第 {idx} 项必须是对象")
+        code = str(entry.get("code") or "").strip()
+        if code not in REASONS:
+            raise ValueError(f"additional_triggers 第 {idx} 项理由未知: {code or '空'}")
+        for key in ("finding_en", "finding_zh", "evidence", "where", "source"):
+            if not str(entry.get(key) or "").strip():
+                raise ValueError(f"additional_triggers 第 {idx} 项缺少 {key}")
+        if not entry.get("fixes_zh"):
+            raise ValueError(f"additional_triggers 第 {idx} 项缺少 fixes_zh")
 
 
 def fmt(template: str, data: dict, reason: dict | None = None) -> str:
@@ -403,7 +406,7 @@ def advisory_block_en(data: dict) -> str:
     note = str(adv.get("notes") or "").strip()
     if note:
         lines.append(f"- Note: {note}")
-    lines.append("See submission_file_advisory_en.md for the full checklist.")
+    lines.append("Include this checklist in the decision letter.")
     return "\n".join(lines)
 
 
@@ -426,7 +429,7 @@ def advisory_block_zh(data: dict) -> str:
     note = str(adv.get("notes_zh") or adv.get("notes") or "").strip()
     if note:
         lines.append(f"- 说明：{note}")
-    lines.append("完整清单见 submission_file_advisory_zh.md。")
+    lines.append("完整清单并入决定信。")
     return "\n".join(lines)
 
 
@@ -526,12 +529,12 @@ def reason_paragraph_zh(data: dict, reason: dict) -> str:
     return text
 
 
-def render_desk_reject_en(data: dict) -> str:
+def render_desk_reject_en(data: dict, include_advisory: bool = True) -> str:
     reasons = ordered_reasons(data)
     reason_text = "\n\n".join(reason_paragraph_en(data, r) for r in reasons)
     additional = additional_triggers_text_en(data)
     additional_text = f"\n\n{additional}" if additional else ""
-    advisory = advisory_block_en(data)
+    advisory = advisory_block_en(data) if include_advisory else ""
     advisory_text = f"\n\n{advisory}" if advisory else ""
     if data.get("primary_reason") in {"compliance", "ethics", "hard_limit"}:
         opening = (
@@ -585,12 +588,12 @@ We appreciate you submitting your manuscript to {data['journal']} and thank you 
 """
 
 
-def render_desk_reject_zh(data: dict) -> str:
+def render_desk_reject_zh(data: dict, include_advisory: bool = True) -> str:
     reasons = ordered_reasons(data)
     reason_text = "\n\n".join(reason_paragraph_zh(data, r) for r in reasons)
     additional = additional_triggers_text_zh(data)
     additional_text = f"\n\n{additional}" if additional else ""
-    advisory = advisory_block_zh(data)
+    advisory = advisory_block_zh(data) if include_advisory else ""
     advisory_text = f"\n\n{advisory}" if advisory else ""
     if data.get("primary_reason") in {"compliance", "ethics", "hard_limit"}:
         opening = (
@@ -634,11 +637,11 @@ def render_desk_reject_zh(data: dict) -> str:
 """
 
 
-def render_return_en(data: dict) -> str:
+def render_return_en(data: dict, include_advisory: bool = True) -> str:
     reason = str(data.get("return_reason_en") or "complete the required technical or formatting corrections").strip()
     fixes = data["required_fixes_en"]
     numbered = "\n".join(f"{i}. {x}" for i, x in enumerate(fixes, 1))
-    advisory = advisory_block_en(data)
+    advisory = advisory_block_en(data) if include_advisory else ""
     advisory_text = f"\n\n{advisory}" if advisory else ""
     return f"""Dear {data['author_name']},
 
@@ -655,11 +658,11 @@ Handling Editor (simulated)
 """
 
 
-def render_return_zh(data: dict) -> str:
+def render_return_zh(data: dict, include_advisory: bool = True) -> str:
     reason = str(data.get("return_reason_zh") or "完成必要的技术或格式修改").strip()
     fixes = data["required_fixes_zh"]
     numbered = "\n".join(f"{i}. {x}" for i, x in enumerate(fixes, 1))
-    advisory = advisory_block_zh(data)
+    advisory = advisory_block_zh(data) if include_advisory else ""
     advisory_text = f"\n\n{advisory}" if advisory else ""
     return f"""尊敬的 {data['author_name']}：
 
@@ -677,7 +680,7 @@ def render_return_zh(data: dict) -> str:
 """
 
 
-def render_send_en(data: dict) -> str:
+def render_send_en(data: dict, include_advisory: bool = True) -> str:
     tracking = str(data.get("tracking_url") or "").strip()
     if tracking:
         body = f"""Your submitted manuscript is currently under review. You can track the status of your
@@ -693,7 +696,7 @@ co-authors."""
         body = """Your submitted manuscript has been sent for external review. You can track its status in
 Editorial Manager. No action is required from you at this stage. We will contact you when
 the review process is complete."""
-    advisory = advisory_block_en(data)
+    advisory = advisory_block_en(data) if include_advisory else ""
     advisory_text = f"\n\n{advisory}" if advisory else ""
     return f"""Manuscript Number: {data['manuscript_id']}
 Manuscript Title: {data['title']}
@@ -710,7 +713,7 @@ Journal Office of {data['journal']} (simulated)
 """
 
 
-def render_send_zh(data: dict) -> str:
+def render_send_zh(data: dict, include_advisory: bool = True) -> str:
     tracking = str(data.get("tracking_url") or "").strip()
     if tracking:
         body = f"""您提交的稿件目前正在审稿中。您可以在 Editorial Manager 中查看稿件状态，或通过以下链接更详细地跟踪审稿进度：
@@ -719,7 +722,7 @@ def render_send_zh(data: dict) -> str:
 该页面将在您的稿件同行评审流程结束前保持有效。您可以随时访问该页面查看进度。该页面无需登录，也可以分享给共同作者。"""
     else:
         body = """您提交的稿件已送外审。您可以在 Editorial Manager 中查看状态。此阶段无需您操作；评审完成后我们会与您联系。"""
-    advisory = advisory_block_zh(data)
+    advisory = advisory_block_zh(data) if include_advisory else ""
     advisory_text = f"\n\n{advisory}" if advisory else ""
     return f"""稿件编号：{data['manuscript_id']}
 稿件标题：{data.get('title_zh') or data['title']}
@@ -735,6 +738,23 @@ def render_send_zh(data: dict) -> str:
 
 《{data['journal']}》编辑部（模拟）
 """
+
+
+def default_resubmission_advice_en(code: str) -> str:
+    return {
+        "scope": "Consider a journal with a closer scope match and reposition the introduction, contribution, and application around that journal's aims and scope.",
+        "novelty": "Add a point-by-point comparison with the closest prior work and clarify the remaining delta; if the delta is still insufficient, consider consolidating the work or transferring to a better-fit journal.",
+        "quality": "Strengthen the key validation, analysis, and baseline experiments so that the study forms a complete evidence chain before resubmission.",
+        "method": "Correct the methodological or statistical issue, add the necessary controls and reproducibility details, and reassess whether the conclusions still hold.",
+        "completeness": "Add the missing experiments, controls, and data so that the preliminary observation becomes a complete study.",
+        "significance": "Reframe the contribution and readership; if the contribution remains marginal, transfer to a journal with a better positional fit.",
+        "english": "Obtain professional language editing so that editors and reviewers can accurately assess the scientific content.",
+        "format": "Correct the formatting, declarations, and submission materials according to the Guide for Authors before resubmitting.",
+        "hard_limit": "Reduce the page count, references, abstract, title, keywords, or highlights to the journal's mandatory limits; a new submission and screening cycle are required.",
+        "ethics": "Resolve the ethical or integrity issue, preserve the evidence, and contact the journal before considering resubmission.",
+        "compliance": "Complete the required disclosures, author information, and submission materials, and reconcile the author list and contribution statement.",
+        "article_type": "Transfer to a journal that accepts the article type or rewrite the manuscript into an accepted article type.",
+    }.get(code, "Address the primary issue and reassess the manuscript before resubmission or transfer.")
 
 
 def default_resubmission_advice(code: str) -> str:
@@ -875,6 +895,179 @@ def render_analysis_zh(data: dict) -> str:
 """
 
 
+def advisory_details_en(data: dict) -> str:
+    adv = data.get("submission_file_advisory") or {}
+    if not adv:
+        return ""
+    lines = ["## Real-submission notes", ""]
+    accepted = adv.get("accepted_input_formats") or []
+    if accepted:
+        lines.append("- Accepted for screening: " + ", ".join(str(x) for x in accepted))
+    bad = adv.get("unacceptable_formats") or []
+    if bad:
+        lines.append("- Not acceptable for real submission:")
+        lines.extend(f"  - {x}" for x in bad)
+    required = adv.get("required_files") or []
+    if required:
+        lines.append("- Required for real submission:")
+        lines.extend(f"  - {x}" for x in required)
+    note = str(adv.get("notes") or "").strip()
+    if note:
+        lines.append(f"- Note: {note}")
+    return "\n".join(lines)
+
+
+def advisory_details_zh(data: dict) -> str:
+    adv = data.get("submission_file_advisory") or {}
+    if not adv:
+        return ""
+    lines = ["## 真实投稿注意事项", ""]
+    accepted = adv.get("accepted_input_formats") or []
+    if accepted:
+        lines.append("- 可用于本次审阅的输入格式：" + "、".join(str(x) for x in accepted))
+    bad = adv.get("unacceptable_formats_zh") or adv.get("unacceptable_formats") or []
+    if bad:
+        lines.append("- 真实投稿不接受的格式：")
+        lines.extend(f"  - {x}" for x in bad)
+    required = adv.get("required_files_zh") or adv.get("required_files") or []
+    if required:
+        lines.append("- 真实投稿需要的文件：")
+        lines.extend(f"  - {x}" for x in required)
+    note = str(adv.get("notes_zh") or adv.get("notes") or "").strip()
+    if note:
+        lines.append(f"- 说明：{note}")
+    return "\n".join(lines)
+
+
+def screening_notes_en(data: dict) -> str:
+    sections = ["## Screening notes and action items", ""]
+    for label, key in (
+        ("Technical preflight", "preflight_summary"),
+        ("Scope assessment", "scope_summary"),
+        ("Academic assessment", "academic_summary"),
+    ):
+        value = str(data.get(f"{key}_en") or data.get(key) or "").strip()
+        if value and not re.search(r"[\u3400-\u9fff]", value):
+            sections += [f"### {label}", "", value, ""]
+    triggers = data.get("additional_triggers") or []
+    if triggers:
+        sections += ["### Additional verified grounds", ""]
+        for index, item in enumerate(triggers, 1):
+            label = str(item.get("label_en") or item.get("code") or "Additional issue").strip()
+            finding = str(item.get("finding_en") or "").strip()
+            evidence = str(item.get("evidence") or "").strip()
+            where = str(item.get("where") or "").strip()
+            source = str(item.get("source") or "").strip()
+            sections.append(f"{index}. **{label}**: {finding}")
+            if evidence:
+                sections.append(f"   - Evidence: {evidence}")
+            if where:
+                sections.append(f"   - Location: {where}")
+            if source:
+                sections.append(f"   - Source: {source}")
+        sections.append("")
+    advice = str(data.get("resubmission_advice_en") or "").strip()
+    if not advice and data.get("decision") == "desk_reject":
+        advice = default_resubmission_advice_en(data.get("primary_reason", ""))
+    if advice:
+        sections += ["### Resubmission or transfer advice", "", advice, ""]
+    uncertainties = data.get("uncertainties_en") or []
+    if uncertainties:
+        sections += ["### Items requiring confirmation", ""]
+        sections.extend(f"- {item}" for item in uncertainties)
+        sections.append("")
+    advisory = advisory_details_en(data)
+    if advisory:
+        sections += [advisory, ""]
+    return "\n".join(sections).rstrip()
+
+
+def screening_notes_zh(data: dict) -> str:
+    sections = ["## 初筛说明与注意事项", ""]
+    for label, key in (
+        ("技术预检", "preflight_summary"),
+        ("Scope 核验", "scope_summary"),
+        ("学术初筛", "academic_summary"),
+    ):
+        value = str(data.get(key) or "").strip()
+        if value:
+            sections += [f"### {label}", "", value, ""]
+    triggers = data.get("additional_triggers") or []
+    if triggers:
+        sections += ["### 其他已核实触发点", ""]
+        for index, item in enumerate(triggers, 1):
+            label = str(item.get("label_zh") or REASONS[item["code"]]["label_zh"]).strip()
+            finding = str(item.get("finding_zh") or "").strip()
+            evidence = str(item.get("evidence") or "").strip()
+            where = str(item.get("where") or "").strip()
+            source = str(item.get("source") or "").strip()
+            sections.append(f"{index}. **{label}**：{finding}")
+            if evidence:
+                sections.append(f"   - 证据：{evidence}")
+            if where:
+                sections.append(f"   - 位置：{where}")
+            if source:
+                sections.append(f"   - 来源：{source}")
+        sections.append("")
+    advice = str(data.get("resubmission_advice_zh") or default_resubmission_advice(data.get("primary_reason", ""))).strip()
+    if advice and data.get("decision") == "desk_reject":
+        sections += ["### 重投或改投建议", "", advice, ""]
+    uncertainties = data.get("uncertainties_zh") or []
+    if uncertainties:
+        sections += ["### 仍需人工确认", ""]
+        sections.extend(f"- {item}" for item in uncertainties)
+        sections.append("")
+    advisory = advisory_details_zh(data)
+    if advisory:
+        sections += [advisory, ""]
+    return "\n".join(sections).rstrip()
+
+
+def render_decision_en(data: dict) -> str:
+    if data["decision"] == "desk_reject":
+        base = render_desk_reject_en(data, include_advisory=False)
+    elif data["decision"] == "return_to_author":
+        base = render_return_en(data, include_advisory=False)
+    else:
+        base = render_send_en(data, include_advisory=False)
+    return base.rstrip() + "\n\n" + screening_notes_en(data) + "\n"
+
+
+def render_decision_zh(data: dict) -> str:
+    if data["decision"] == "desk_reject":
+        base = render_desk_reject_zh(data, include_advisory=False)
+    elif data["decision"] == "return_to_author":
+        base = render_return_zh(data, include_advisory=False)
+    else:
+        base = render_send_zh(data, include_advisory=False)
+    return base.rstrip() + "\n\n" + screening_notes_zh(data) + "\n"
+
+
+def resolve_languages(data: dict, requested: str) -> list[tuple[str, str]]:
+    if requested == "both":
+        return [("en", "_en"), ("zh", "_zh")]
+    if requested in {"en", "zh"}:
+        return [(requested, "")]
+    language = str(data.get("language") or data.get("lang") or data.get("output_language") or "").lower()
+    if language in {"en", "zh"}:
+        return [(language, "")]
+    return [("en", "")]
+
+
+def clean_generated_outputs(out_dir: Path) -> None:
+    patterns = (
+        "editor_decision*.md", "editor_decision*.docx",
+        "decision_letter_*.md", "decision_letter_*.docx",
+        "send_for_review_letter_*.md", "send_for_review_letter_*.docx",
+        "desk_reject_analysis_zh.*",
+        "submission_file_advisory_*.*",
+    )
+    for pattern in patterns:
+        for path in out_dir.glob(pattern):
+            if path.is_file():
+                path.unlink()
+
+
 def write_file(out_dir: Path, name: str, text: str) -> Path:
     path = out_dir / name
     path.write_text(text, encoding="utf-8")
@@ -912,11 +1105,18 @@ def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Render desk decision letters and Chinese reject analysis.")
+    parser = argparse.ArgumentParser(description="Render one editorial decision in Markdown and Word.")
     parser.add_argument("decision_json", help="path to desk_decision.json")
-    parser.add_argument("--out-dir", required=True, help="output directory (e.g. 01_desk)")
-    parser.add_argument("--docx", action="store_true", help="also write Word versions of the rendered Markdown files")
+    parser.add_argument("--out-dir", required=True, help="deliverable directory, e.g. deliverables/初筛")
+    parser.add_argument("--lang", choices=["auto", "en", "zh", "both"], default="auto")
+    parser.add_argument("--no-docx", action="store_true", help="Write Markdown only")
     args = parser.parse_args(argv)
+    if not args.no_docx:
+        try:
+            import docx  # noqa: F401
+        except Exception:
+            print("python-docx 未安装；Word 是默认交付格式，请先安装 python-docx。", file=sys.stderr)
+            return 2
     try:
         data = load_json(Path(args.decision_json))
         validate(data)
@@ -925,33 +1125,16 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    decision = data["decision"]
+    clean_generated_outputs(out_dir)
     written: list[Path] = []
-    if decision == "desk_reject":
-        written.append(write_file(out_dir, "decision_letter_en.md", render_desk_reject_en(data)))
-        written.append(write_file(out_dir, "decision_letter_zh.md", render_desk_reject_zh(data)))
-        written.append(write_file(out_dir, "desk_reject_analysis_zh.md", render_analysis_zh(data)))
-    elif decision == "return_to_author":
-        written.append(write_file(out_dir, "decision_letter_en.md", render_return_en(data)))
-        written.append(write_file(out_dir, "decision_letter_zh.md", render_return_zh(data)))
-    else:
-        written.append(write_file(out_dir, "send_for_review_letter_en.md", render_send_en(data)))
-        written.append(write_file(out_dir, "send_for_review_letter_zh.md", render_send_zh(data)))
-    if data.get("submission_file_advisory"):
-        written.append(write_file(out_dir, "submission_file_advisory_en.md", render_advisory_en(data)))
-        written.append(write_file(out_dir, "submission_file_advisory_zh.md", render_advisory_zh(data)))
-    if args.docx:
-        try:
-            import docx  # noqa: F401
-        except Exception:
-            print("python-docx 未安装，跳过 Word 输出", file=sys.stderr)
-        else:
-            for md_path in list(written):
-                if md_path.suffix.lower() != ".md":
-                    continue
-                docx_path = md_path.with_suffix(".docx")
-                write_docx_from_markdown(docx_path, md_path.read_text(encoding="utf-8"))
-                written.append(docx_path)
+    for lang, suffix in resolve_languages(data, args.lang):
+        text = render_decision_en(data) if lang == "en" else render_decision_zh(data)
+        md_path = write_file(out_dir, f"editor_decision{suffix}.md", text)
+        written.append(md_path)
+        if not args.no_docx:
+            docx_path = md_path.with_suffix(".docx")
+            write_docx_from_markdown(docx_path, text)
+            written.append(docx_path)
     for path in written:
         print(path)
     return 0

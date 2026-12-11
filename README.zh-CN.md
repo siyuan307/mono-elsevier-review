@@ -9,7 +9,7 @@
 
 [English](README.md) | **简体中文**
 
-这是一个用于 **Elsevier 期刊审稿全流程模拟** 的 skill，面向 Qoder / Claude Code 风格的智能体。它把一篇稿件放进模拟编辑部流水线：期刊解析 → 编辑初筛 → 审稿人配人 → 独立审稿子代理 → 问题级聚合 → 双语决定邮件。
+这是一个用于 **Elsevier 期刊审稿全流程模拟** 的 skill，面向 Qoder / Claude Code 风格的智能体。它把一篇稿件放进模拟编辑部流水线：期刊解析 → 编辑初筛 → 审稿人配人 → 独立审稿子代理 → 问题级聚合 → 按用户语言生成决定邮件与审稿人报告。
 
 > English introduction: A journal-agnostic **Elsevier desk-screening + external-review simulation skill** for Qoder / Claude Code-style agents. It turns a manuscript into a simulated editorial pipeline: journal resolution → desk screening → reviewer assignment → isolated reviewer agents → issue-level aggregation → bilingual decision email.
 
@@ -61,7 +61,9 @@
 | 编辑取证审计 | 审稿报告冻结后独立执行七层一致性审计；审计发现不冒充审稿人共识 |
 | 问题级聚合 | 问题矩阵、冲突检测、R_adj 追加、污染检查、编辑审计纳入；不按票数决定 |
 | 决策政策 | Elsevier 大修窗口按 1 个月计；工作量 >30 天 → 拒稿重投；无法挽救 → 拒稿 |
-| 双语输出 | 中英文决定邮件、每位审稿人的主报告、额外需要注意文件；安装 `python-docx` 时同时输出 Word |
+| 自适应交付 | 按用户语言只输出一种版本；Markdown 与 Word 同时交付，只有明确要求时才输出双语 |
+| 发现来源 | 每条审稿意见都说明如何发现：检查材料、使用方法、观察结果、反证检查与结论 |
+| 自然审稿风格 | 反防御性、人类化审稿表达；冻结前风格 pass＋确定性 lint，不改变证据与决定 |
 | 安全 | 仅作模拟；skill 内不硬编码真实刊名；不包含真实稿件数据；审稿人身份为模拟 |
 
 <a id="pipeline"></a>
@@ -71,11 +73,11 @@
 Stage 0    期刊解析（Crossref，仅 Elsevier）
 Stage 0.5  询问是否启用编辑初筛
 Stage 1    编辑初筛 → Desk Decision → 向用户报告
-Stage 1.5  初筛报告 gate：若为送审，先询问用户是否进入 Stage 2
+Stage 1.5  初筛报告 gate：进入 Stage 2 前必须询问，Desk Reject 也提供显式覆盖选项
 Stage 2    审稿人配人（同领域 / 同水平池）
 Stage 3    独立审稿子代理（fresh context，隔离 packet，覆盖记录 + 反证复核）
 Stage 3.5  冻结后编辑取证审计 → 问题级聚合 + 冲突 / R_adj 判断
-Stage 4    双语决定邮件 + 单人审稿报告
+Stage 4    按用户语言生成决定邮件 + 含发现来源的单人审稿报告
 Stage 5    修回计划 + point-by-point 回复（可选）
 Stage 6    再审（可选）
 Stage 7    终审报告（可选）
@@ -148,8 +150,8 @@ scripts/
   preflight_desk.py               确定性技术预检
   forensic_audit.py               编辑取证审计校验与渲染
   aggregate_reviews.py            问题级聚合与冲突报告
-  render_desk_decision.py         桌拒/退回/送审信件与分析
-  render_review_docs.py           双语决定邮件与审稿人文档
+  render_desk_decision.py         单语言编辑决定信（Markdown + Word）
+  render_review_docs.py           在 md格式/word格式 中生成决定邮件与审稿人报告
 tests/
   test_*.py                       回归测试
   fixtures/                       合成 fixture 与占位期刊
@@ -195,10 +197,11 @@ python scripts/preflight_desk.py manuscript.pdf \
 ### 初筛决定渲染
 
 ```bash
-python scripts/render_desk_decision.py 01_desk/desk_decision.json --out-dir 01_desk --docx
+python scripts/render_desk_decision.py 01_desk/desk_decision.json \
+  --out-dir deliverables/初筛 --lang auto
 ```
 
-生成英文/中文决定信、中文桌拒分析、真实投稿文件提示，以及可选 Word 文件。
+按用户语言生成一个 `editor_decision.md` 和 `editor_decision.docx`；决定理由、初筛说明与真实投稿注意事项全部合并其中。
 
 ### 冻结后编辑取证审计
 
@@ -225,11 +228,10 @@ python scripts/aggregate_reviews.py 03_round1 \
 
 ```bash
 python scripts/render_review_docs.py 04_decision_r1/decision_email.json \
-  --decision-out 04_decision_r1 \
-  --reviewer-out 03_round1
+  --out-dir deliverables/独立审稿 --lang auto
 ```
 
-生成双语决定邮件、每位审稿人的主报告与额外需要注意文件；默认输出 Markdown + Word（可用 `--no-docx` 只出 Markdown）。
+生成 `md格式/` 与 `word格式/` 两个目录；每个目录包含一份决定邮件和每位审稿人各一份报告。单人报告合并 major/minor 意见，并为每条意见展示“发现来源”。
 
 <a id="desk"></a>
 ## 编辑初筛
@@ -240,6 +242,8 @@ python scripts/render_review_docs.py 04_decision_r1/decision_email.json \
 2. **Scope**：官方 Aims & Scope + 同一期刊近 12 个月发文；只有官方 scope 不符且近期 0 篇相似时才可因 scope 桌拒。
 3. **学术初筛**：novelty、完整性、方法/主张、意义、清晰度、文章类型、伦理。
 4. **Desk Decision**：`Desk Reject`、`Return to Author` 或 `Send for Review`；理由必须证据锚定。
+
+初筛为 `Desk Reject` 时，skill 必须显式询问用户是结束，还是覆盖初筛结论继续外审。覆盖原因会记录在 `00_intake.md`，原初筛结论与决定信始终保留。
 
 硬性限额（页数、参考文献、摘要/标题/关键词、highlights 条数/字符）超限是直接桌拒触发点，不会降级为“退回改格式”。缺利益冲突声明会提示正式投稿必须提交，但不阻断初筛；其余声明、CRediT、Author Agreement、cover letter、highlights 等缺失只作建议。只有已核实的作者身份/贡献矛盾或诚信问题才可按 compliance/ethics 桌拒。
 
@@ -256,8 +260,9 @@ python scripts/render_review_docs.py 04_decision_r1/decision_email.json \
 - **主报告 cap**：每位审稿人主报告最多 16 条 major。上限不是配额；可以更少，甚至没有。聚合器会拒绝超限或证据为空的报告。
 - **编辑取证审计**：审稿报告冻结后，编辑独立检查算术、指标边界、文表图一致性、聚合单位、来源与泄漏、离散度与敏感性、可复现性。审计必须绑定审稿报告的期刊、轮次和稿件版本；阻断发现会设置 `decision_blocked` 并返回退出码 3。
 - **审稿人池门禁**：L1–L3 至少 3 份完成报告，L4–L5 至少 5 份；全池必须同水平、同期刊、同稿件版本。
-- **Minor issues**：写入 `reviewerN_additional_notes_en/zh.md`（“额外需要注意”），不进入决定邮件。
-- **双语 bundle**：每位审稿人另写 `reviewerN_bundle.json`，包含 EN/ZH 的 summary/comments/additional_notes；编辑用它构建决定邮件，不虚构审稿内容。
+- **发现来源**：每条 major/fatal 意见记录如何发现、检查了哪些材料、观察到什么，以及如何处理反证。
+- **单人一份报告**：major 与 minor 意见合并到同一份审稿人报告；minor 不进入决定邮件。
+- **结构化 bundle**：每位审稿人写入 `reviewerN_bundle.json`，每条意见包含 `text` 与 `discovery`；编辑据此构建决定邮件和单人报告，不虚构内容。
 - **聚合**：问题级证据矩阵、冲突、污染检查与 R_adj 追加；不做平均分，不做简单多数。
 
 <a id="decision"></a>
@@ -280,37 +285,29 @@ Stage 4 的工作量评估（`04_decision_r1/workload_assessment_zh.md`）列出
 
 ```text
 00_intake.md
-01_desk/
-  journal_pack.json
-  preflight_zh.md
-  desk_decision.json
-  screening_en.md / screening_zh.md
-  decision_letter_en.md / decision_letter_zh.md (+ .docx)
-  desk_reject_analysis_zh.md (+ .docx，仅 Desk Reject)
-  submission_file_advisory_en/zh.md (+ .docx)
-02_assignment/
-  reviewer_pool.json
-  reviewer_ledger.json
-  packets/R1..Rn/
-  assignment_en.md / assignment_zh.md
-03_round1/
-  reviewerN.json
-  bundles/reviewerN_bundle.json
-  reviewerN_en/zh.md (+ .docx)
-  reviewerN_additional_notes_en/zh.md (+ .docx)
-  aggregation/review_matrix.json
-  aggregation/contradiction_report.json
-  aggregation/editor_brief_zh.md
-04_decision_r1/
-  workload_assessment_zh.md
-  decision_email.json
-  decision_email_en/zh.md (+ .docx)
+01_desk/                 # 内部：期刊 pack、预检、决定 JSON、初筛备忘
+02_assignment/           # 内部：审稿人池、台账、packet、配人备忘
+03_round1/               # 内部：审稿 JSON、bundle、聚合、取证审计
+04_decision_r1/          # 内部：工作量评估与决定 bundle
 05_revision/（可选）
 06_round2/（可选）
 07_final/（可选）
+deliverables/
+  初筛/
+    editor_decision.md
+    editor_decision.docx
+  独立审稿/
+    md格式/
+      decision_email.md
+      reviewer_1.md
+      ...
+    word格式/
+      decision_email.docx
+      reviewer_1.docx
+      ...
 ```
 
-中文决定信与中文决定邮件使用中文标题（`title_zh`）与中文提示字段；审稿人分节保留原意，不按主题合并。
+只有 `deliverables/` 是用户交付。默认按用户语言输出；只有明确要求双语时，文件名才加 `_en`／`_zh`。
 
 <a id="configuration"></a>
 ## 配置与期刊 pack
@@ -356,7 +353,8 @@ python evaluation/run_evaluation.py evaluation/cases.json --out evaluation/lates
 - 审稿证据契约（覆盖记录、issue key、反证复核、证据非空、major ≤16）；
 - 冻结后编辑取证审计的校验、渲染与聚合接入；
 - 审稿聚合（推荐分布、事实冲突、R_adj 触发、污染检查）；
-- 双语决定邮件渲染（major/minor、额外需要注意、拒稿重投、中文标题、Word）；
+- 自适应语言的决定邮件与审稿人报告渲染（发现来源、MD/Word 目录、拒稿重投）；
+- 反防御性审稿风格 lint 与渲染门禁；
 - 行为评测指标（问题召回、误报、证据完整性）；加 `--enforce` 后，阈值不达标会返回非零退出码。
 
 CI 通过 `.github/workflows/tests.yml` 在 Python 3.10 与 3.12 上运行同一套测试。

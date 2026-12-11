@@ -14,29 +14,86 @@ import render_desk_decision as rd  # noqa: E402
 FIX = ROOT / "tests" / "fixtures"
 
 
-def render(name):
+def render(name, lang="both"):
     with tempfile.TemporaryDirectory() as tmp:
         with contextlib.redirect_stdout(io.StringIO()):
-            rc = rd.main([str(FIX / name), "--out-dir", tmp])
+            rc = rd.main([str(FIX / name), "--out-dir", tmp, "--lang", lang, "--no-docx"])
         if rc != 0:
             raise AssertionError(f"renderer returned {rc}")
         return {
             path.name: path.read_text(encoding="utf-8")
             for path in Path(tmp).iterdir()
-            if path.is_file()
+            if path.is_file() and path.suffix == ".md"
         }
 
 
 class RenderDeskDecisionTests(unittest.TestCase):
-    def test_desk_reject_outputs_three_files_with_reasons(self):
+    def test_single_language_decision_outputs_md_and_docx(self):
+        data = json.loads((FIX / "desk_decision_send.json").read_text(encoding="utf-8"))
+        data["language"] = "zh"
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "decision.json"
+            source.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            out = Path(tmp) / "初筛"
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = rd.main([str(source), "--out-dir", str(out), "--lang", "auto"])
+            self.assertEqual(rc, 0)
+            self.assertEqual({p.name for p in out.iterdir()}, {"editor_decision.md", "editor_decision.docx"})
+            self.assertIn("正在审稿中", (out / "editor_decision.md").read_text(encoding="utf-8"))
+
+    def test_auto_language_defaults_to_english_without_language_field(self):
+        data = json.loads((FIX / "desk_decision_send.json").read_text(encoding="utf-8"))
+        data["title_zh"] = "中文标题"
+        data.pop("language", None)
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "decision.json"
+            source.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            out = Path(tmp) / "初筛"
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc = rd.main([str(source), "--out-dir", str(out), "--lang", "auto", "--no-docx"])
+            self.assertEqual(rc, 0)
+            self.assertEqual({p.name for p in out.iterdir()}, {"editor_decision.md"})
+            self.assertIn("Manuscript Title", (out / "editor_decision.md").read_text(encoding="utf-8"))
+
+    def test_additional_triggers_are_validated_for_every_decision(self):
+        data = json.loads((FIX / "desk_decision_send.json").read_text(encoding="utf-8"))
+        data["additional_triggers"] = [{
+            "code": "format",
+            "finding_zh": "缺少英文说明。",
+            "evidence": "Preflight",
+            "where": "File",
+            "source": "Guide",
+            "fixes_zh": ["补充。"],
+        }]
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "decision.json"
+            source.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                rc = rd.main([str(source), "--out-dir", str(Path(tmp) / "out"), "--lang", "zh"])
+            self.assertEqual(rc, 2)
+
+    def test_english_notes_do_not_fall_back_to_chinese(self):
+        data = json.loads((FIX / "desk_decision_reject.json").read_text(encoding="utf-8"))
+        data["uncertainties_zh"] = ["中文待确认事项"]
+        text = rd.render_decision_en(data)
+        self.assertIn("Resubmission or transfer advice", text)
+        self.assertNotIn("中文待确认事项", text)
+
+    def test_rerun_removes_stale_language_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "初筛"
+            with contextlib.redirect_stdout(io.StringIO()):
+                first = rd.main([str(FIX / "desk_decision_send.json"), "--out-dir", str(out), "--lang", "both"])
+                second = rd.main([str(FIX / "desk_decision_send.json"), "--out-dir", str(out), "--lang", "zh"])
+            self.assertEqual(first, 0)
+            self.assertEqual(second, 0)
+            self.assertEqual({p.name for p in out.iterdir()}, {"editor_decision.md", "editor_decision.docx"})
+
+    def test_desk_reject_outputs_one_decision_per_language_with_reasons(self):
         files = render("desk_decision_reject.json")
-        self.assertEqual(
-            set(files),
-            {"decision_letter_en.md", "decision_letter_zh.md", "desk_reject_analysis_zh.md"},
-        )
-        en = files["decision_letter_en.md"]
-        zh = files["decision_letter_zh.md"]
-        analysis = files["desk_reject_analysis_zh.md"]
+        self.assertEqual(set(files), {"editor_decision_en.md", "editor_decision_zh.md"})
+        en = files["editor_decision_en.md"]
+        zh = files["editor_decision_zh.md"]
         self.assertIn("JOURNAL_PLACEHOLDER", en)
         self.assertIn("lack of sufficient novelty", en)
         self.assertIn("fit with the journal's scope is borderline", en)
@@ -44,20 +101,14 @@ class RenderDeskDecisionTests(unittest.TestCase):
         self.assertIn("此外，", zh)
         self.assertIn("契合度处于边缘", zh)
         self.assertIn("红外物理、器件与仪器", zh)
-        self.assertIn("R1. 创新性不足", analysis)
-        self.assertIn("R2. 不在期刊范围", analysis)
-        self.assertIn("Comments 第 2 段", analysis)
-        self.assertIn("修改优先级", analysis)
+        self.assertIn("初筛说明与注意事项", zh)
 
-    def test_send_for_review_outputs_two_files_without_analysis(self):
+    def test_send_for_review_outputs_one_decision_per_language(self):
         files = render("desk_decision_send.json")
-        self.assertEqual(
-            set(files),
-            {"send_for_review_letter_en.md", "send_for_review_letter_zh.md"},
-        )
-        self.assertIn("currently under review", files["send_for_review_letter_en.md"])
-        self.assertIn("track.example", files["send_for_review_letter_en.md"])
-        self.assertIn("正在审稿中", files["send_for_review_letter_zh.md"])
+        self.assertEqual(set(files), {"editor_decision_en.md", "editor_decision_zh.md"})
+        self.assertIn("currently under review", files["editor_decision_en.md"])
+        self.assertIn("track.example", files["editor_decision_en.md"])
+        self.assertIn("正在审稿中", files["editor_decision_zh.md"])
 
     def test_send_without_tracking_uses_fallback(self):
         data = json.loads((FIX / "desk_decision_send.json").read_text(encoding="utf-8"))
@@ -65,14 +116,11 @@ class RenderDeskDecisionTests(unittest.TestCase):
         self.assertIn("sent for external review", rd.render_send_en(data))
         self.assertIn("已送外审", rd.render_send_zh(data))
 
-    def test_return_to_author_outputs_two_files_without_analysis(self):
+    def test_return_to_author_outputs_one_decision_per_language(self):
         files = render("desk_decision_return.json")
-        self.assertEqual(
-            set(files),
-            {"decision_letter_en.md", "decision_letter_zh.md"},
-        )
-        self.assertIn("returning your manuscript", files["decision_letter_en.md"])
-        self.assertIn("退回您的稿件", files["decision_letter_zh.md"])
+        self.assertEqual(set(files), {"editor_decision_en.md", "editor_decision_zh.md"})
+        self.assertIn("returning your manuscript", files["editor_decision_en.md"])
+        self.assertIn("退回您的稿件", files["editor_decision_zh.md"])
 
     def test_primary_scope_uses_strong_wording_and_secondary_novelty_is_compatible(self):
         data = json.loads((FIX / "desk_decision_reject.json").read_text(encoding="utf-8"))
@@ -287,16 +335,14 @@ class RenderDeskDecisionTests(unittest.TestCase):
             path = Path(tmp) / "decision.json"
             path.write_text(json.dumps(data), encoding="utf-8")
             with contextlib.redirect_stdout(io.StringIO()):
-                rc = rd.main([str(path), "--out-dir", tmp])
+                rc = rd.main([str(path), "--out-dir", tmp, "--lang", "both", "--no-docx"])
             self.assertEqual(rc, 0)
-            files = {p.name: p.read_text(encoding="utf-8") for p in Path(tmp).iterdir() if p.is_file() and p.name != "decision.json"}
-        self.assertIn("submission_file_advisory_en.md", files)
-        self.assertIn("submission_file_advisory_zh.md", files)
-        self.assertIn("PDF as the sole manuscript source file", files["submission_file_advisory_en.md"])
-        self.assertIn("真实投稿不接受的格式", files["submission_file_advisory_zh.md"])
-        self.assertIn("Real-submission file requirements", files["decision_letter_en.md"])
-        self.assertIn("真实投稿文件提示", files["decision_letter_zh.md"])
-        self.assertIn("真实投稿文件提示", files["desk_reject_analysis_zh.md"])
+            files = {p.name: p.read_text(encoding="utf-8") for p in Path(tmp).iterdir() if p.is_file() and p.suffix == ".md"}
+        self.assertEqual(set(files), {"editor_decision_en.md", "editor_decision_zh.md"})
+        self.assertIn("PDF as the sole manuscript source file", files["editor_decision_en.md"])
+        self.assertIn("真实投稿不接受的格式", files["editor_decision_zh.md"])
+        self.assertIn("Real-submission notes", files["editor_decision_en.md"])
+        self.assertIn("真实投稿注意事项", files["editor_decision_zh.md"])
 
     def test_hard_limit_can_be_primary_and_uses_limit_wording(self):
         data = json.loads((FIX / "desk_decision_reject.json").read_text(encoding="utf-8"))
@@ -359,12 +405,10 @@ class RenderDeskDecisionTests(unittest.TestCase):
             self.skipTest("python-docx not installed")
         with tempfile.TemporaryDirectory() as tmp:
             with contextlib.redirect_stdout(io.StringIO()):
-                rc = rd.main([str(FIX / "desk_decision_reject.json"), "--out-dir", tmp, "--docx"])
+                rc = rd.main([str(FIX / "desk_decision_reject.json"), "--out-dir", tmp, "--lang", "both"])
             self.assertEqual(rc, 0)
             names = {p.name for p in Path(tmp).iterdir() if p.is_file()}
-        self.assertIn("decision_letter_en.docx", names)
-        self.assertIn("decision_letter_zh.docx", names)
-        self.assertIn("desk_reject_analysis_zh.docx", names)
+        self.assertEqual(names, {"editor_decision_en.md", "editor_decision_en.docx", "editor_decision_zh.md", "editor_decision_zh.docx"})
 
     def test_docx_numbered_list_renders_text_without_backslash_artifacts(self):
         try:

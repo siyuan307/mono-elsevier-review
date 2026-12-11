@@ -23,18 +23,32 @@
       },
       "comments": [
         {
-          "en": "<comment 1, without a leading number>",
-          "zh": "<comment 1 的完整中文>"
-        },
-        {
-          "en": "<comment 2, without a leading number>",
-          "zh": "<comment 2 的完整中文>"
+          "text": {
+            "en": "<comment 1, without a leading number>",
+            "zh": "<comment 1 的完整中文>"
+          },
+          "discovery": {
+            "en": "<how the issue was found: materials checked, method, observation, countercheck, conclusion>",
+            "zh": "<意见如何发现：检查了哪些材料、使用什么方法、观察到什么、反证检查与结论>"
+          },
+          "severity": "major",
+          "location": {"section": "<section>", "page": "<page>"},
+          "confidence": 4
         }
       ],
       "additional_notes": [
         {
-          "en": "<minor comment kept out of the main decision email>",
-          "zh": "<对应中文；放入 reviewerN_additional_notes>"
+          "text": {
+            "en": "<minor comment kept out of the main decision email>",
+            "zh": "<对应中文；并入同一审稿报告，不单独生成文件>"
+          },
+          "discovery": {
+            "en": "<brief evidence trail for the minor comment>",
+            "zh": "<该 minor 意见的简要发现依据>"
+          },
+          "severity": "minor",
+          "location": {"section": "<section>"},
+          "confidence": 3
         }
       ],
       "recommendation": "Major Revision",
@@ -46,8 +60,17 @@
       "summary": null,
       "comments": [
         {
-          "en": "<comment 1, without a leading number>",
-          "zh": "<comment 1 的完整中文>"
+          "text": {
+            "en": "<comment 1, without a leading number>",
+            "zh": "<comment 1 的完整中文>"
+          },
+          "discovery": {
+            "en": "<how the issue was found>",
+            "zh": "<意见如何发现>"
+          },
+          "severity": "major",
+          "location": {"section": "<section>"},
+          "confidence": 4
         }
       ],
       "recommendation": "Minor Revision",

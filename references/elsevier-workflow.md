@@ -6,7 +6,7 @@
 
 1. 投稿：作者经 Editorial Manager 提交稿件、cover letter、作者信息
 2. 技术审查 Technical Check：完整性、格式、查重、伦理/数据声明、图表规范；优先跑 `scripts/preflight_desk.py` → 不合格退回作者（Return to Author）
-3. 编辑初审 With Editor：先核对官方 Aims & Scope，再评 scope、新颖性、完整性 → Desk Decision（Desk Reject / Return to Author / Send for Review）。**初筛完成即向用户报告；若决定为 Send for Review，必须先询问用户是否进入审稿人审稿，用户确认后才进入第 4 步，不得自动送审。**
+3. 编辑初审 With Editor：先核对官方 Aims & Scope，再评 scope、新颖性、完整性 → Desk Decision（Desk Reject / Return to Author / Send for Review）。**初筛完成即向用户报告；Send for Review 必须询问是否进入审稿人审稿，Desk Reject 也必须显式询问是否覆盖初筛结论继续外审；只有用户明确确认后才进入第 4 步，不得自动送审。**
 4. 邀请审稿人：并行邀请，拒审则补聘；非顶刊首轮最少 3 份完成报告，顶刊（L4/L5 或 JIF ≥ 8）至少 5 份，Guide 明确更高则从 Guide；决定级冲突加 R_adj；双盲期刊隐去作者信息。审稿人从同领域同水平池随机抽取，水平按 JIF 校准，不按分区配人（见 `reviewer-pool.md`）。
 5. 审稿返回：编辑可催审、换人
 6. 编辑决定：Accept / Minor Revision / Major Revision / Reject and Resubmit / Reject
@@ -96,7 +96,7 @@ Scope 核验是初筛第一步，必须引用官方 Aims & Scope；矩阵与证�
 6. 可选 Associate Editor Metareview、登录说明、防诈骗提示
 7. 结尾与署名（"Handling Editor (simulated)"）
 
-中文对照稿逐项对应；Reviewer 顺序、编号、条数一致，不增删意见。每位审稿人另生成独立的 `reviewerN_en.md/_zh.md` 与同名 `.docx`，由 `scripts/render_review_docs.py` 从 `review-bundle.json` 统一渲染。
+默认按用户语言输出；只有明确要求双语时，EN/ZH 的 Reviewer 顺序、编号、条数才需逐项一致。每位审稿人只生成一份报告，合并 major/minor 意见并包含发现来源；决定邮件与单人报告分别放入 `deliverables/独立审稿/md格式` 与 `word格式`。
 
 ## 6. Response Letter 规范
 

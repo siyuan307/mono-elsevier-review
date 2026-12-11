@@ -38,6 +38,7 @@ Editor decision + reviewer_ledger.json
 ├── reviewer_profile.json    # 同池同 level；含 level_expectation；无 focus/tone
 ├── reviewer-output.schema.json
 ├── review-bundle-template.json  # 双语 summary/comments/additional_notes 模板
+├── review-style.md           # 反防御性与人类化风格规则
 └── review_prompt.md         # 同一套 prompt
 ```
 
@@ -94,12 +95,13 @@ Do not narrow your review to one dimension.
   - exact location: section/page/figure/table/equation/quote
   - context, definitions, assumptions
   - concrete evidence
+  - discovery trace: method, materials checked, observation, and conclusion
   - strongest counterevidence and its location; keep the issue only if `confirmed` or `narrowed`
   - affected claims or parts of the paper
   - smallest sufficient correction
   - severity: fatal / major / minor
   - confidence: 1–5
-- Minor issues → put them in the separate **additional_notes** list (rendered as `reviewerN_additional_notes_en/zh.md`), **not** in the main decision email. Do not repeat a major issue there; keep them short and evidence-anchored.
+- Minor issues → put them in the structured **additional_notes** list, **not** in the main decision email. They are merged into the single reviewer report at render time. Do not repeat a major issue there; keep them short and evidence-anchored.
 - Questions to authors (answerable, not rhetorical)
 - Reasons for acceptance (up to 4, strongest case)
 - Reasons for rejection (up to 4, each with at least 2 supporting bullets)
@@ -134,6 +136,12 @@ run a separate reference audit.
 - If the journal form requires numeric scores, use its anchors; otherwise use
   only the recommendation.
 
+## Review style
+- Write like a working researcher, not an AI assistant. Lead with the problem, then the evidence, then the smallest requested correction.
+- Remove defensive preambles, assistant artifacts, vague significance, mechanical connectors, and formulaic parallelism.
+- Do not add hostility, sarcasm, fake biography, or forced informality. Uncertainty stays explicit.
+- Before freezing, run a style pass over `text` and `discovery` only. Do not change issue IDs, evidence, severity, confidence, or recommendation.
+
 ## Self-check before finalizing
 - Is every major issue located and evidenced?
 - Is every central claim assessed?
@@ -141,12 +149,14 @@ run a separate reference audit.
   rejection case?
 - Did you remove generic comments, duplicates, and unsupported suspicions?
 - Does the recommendation follow from the issues and confidence?
+- Did the style pass remove AI/defensive patterns without changing meaning?
 - Did you avoid referencing other reviewers?
 
 ## Output
 Return only valid JSON. No markdown fences, no private chain-of-thought, no extra commentary. Write:
-- `reviewerN.json` — full structured review matching `reviewer-output.schema.json` (English fields; all issues, including minor, for aggregation).
-- `reviewerN_bundle.json` — bilingual bundle matching `review-bundle-template.json`: `summary` + `comments` for summary/significance/strengths/major (≤16)/questions/rationale; **minor issues go to `additional_notes[]`**, not the main comments. Each item needs `{en, zh}` with a complete faithful Chinese translation.
+- `reviewerN.json` — full structured review matching `reviewer-output.schema.json` (English fields; all issues, including minor, for aggregation). Every major/fatal issue must include `discovery_trace`.
+- `reviewerN_bundle.json` — bilingual bundle matching `review-bundle-template.json`: `summary` + structured `comments`; each comment contains `text:{en,zh}`, `discovery:{en,zh}`, severity, location, and confidence. **Minor issues go to `additional_notes[]` with the same structure**, not the main comments, and are merged into the single reviewer report at render time.
+- The reviewer performs the style pass on bundle `text`/`discovery`; the main agent runs `scripts/review_style_lint.py` after receiving the bundle. Fix every error; review warnings manually. `reviewerN.json` remains an internal structured file and is not rendered directly.
 ```
 
 ## 4. 结构化输出
@@ -163,9 +173,9 @@ Return only valid JSON. No markdown fences, no private chain-of-thought, no extr
 - `confidential_to_editor`
 - `self_check`
 
-`issues[]` 每条必须含：`id`、`issue_key`、`type`、`dimension`、`severity`、`claim`、`location`、`evidence`、`requested_action`、`confidence`、`decision_critical`。`major`/`fatal` issue 还必须含 `countercheck`。
+`issues[]` 每条必须含：`id`、`issue_key`、`type`、`dimension`、`severity`、`claim`、`location`、`evidence`、`requested_action`、`confidence`、`decision_critical`。`major`/`fatal` issue 还必须含 `countercheck` 与 `discovery_trace`。
 
-`reviewerN.json` 仍保留全部 issues（含 minor）供聚合与编辑判断；但**决定邮件的主报告只放 summary/significance/strengths/major（≤16）/questions/recommendation rationale**。Minor issues 写入 `03_round1/bundles/reviewerN_bundle.json` 的 `additional_notes[]`，由 renderer 输出为 `reviewerN_additional_notes_en/zh.md`（中文标题“额外需要注意”），不进入决定邮件正文。`aggregate_reviews.py` 会忽略 `*_bundle.json`，不要把 bundle 当作 reviewer JSON。
+`reviewerN.json` 仍保留全部 issues（含 minor）供聚合与编辑判断；但**决定邮件只放 summary/significance/strengths/major（≤16）/questions/recommendation rationale**。Minor issues 写入 `03_round1/bundles/reviewerN_bundle.json` 的结构化 `additional_notes[]`，渲染时并入同一份单人报告，不进入决定邮件正文，也不再单独生成 additional-notes 文件。`aggregate_reviews.py` 会忽略 `*_bundle.json`，不要把 bundle 当作 reviewer JSON。
 
 完整 schema 见 `assets/reviewer-output.schema.json`；bilingual bundle schema 见 `assets/review-bundle.schema.json`。
 
@@ -222,7 +232,7 @@ using only the manuscript and the journal criteria. For each question, give
 your conclusion, exact evidence, severity, and confidence. Put material defects
 in issues[] and use central_claims[] for claim-level adjudication. Every issue
 needs a stable issue_key; every major/fatal issue needs the strongest
-counterevidence and its location. Submit the same full-paper coverage ledger as
+counterevidence, its location, and a discovery trace. Submit the same full-paper coverage ledger as
 the initial reviewers. Major/fatal issues are capped at 16, with no quota.
 Then give your own recommendation. Do not assume either side is correct.
 

@@ -3,6 +3,7 @@
 > 用法：骨架只规定结构与必需字段，正文由模拟内容填充。每份 `_en.md` 与 `_zh.md` 结构、编号、结论必须一一对应；中文版是完整对应稿，不是摘要。初筛信件与桌拒分析可由 `scripts/render_desk_decision.py` 按 `01_desk/desk_decision.json` 渲染；本文件保留模板规范。
 >
 > 所有模板中的 `<journal>` 一律使用 Stage 0 锁定的期刊全名；不得套用任何示例刊、其他 run 或其他期刊。
+> 编辑总评与审稿意见必须遵循 `review-style.md`：直接、具体、反防御性、无 AI 腔；风格 pass 不得改变证据、严重度或决定。
 
 ## A. 初筛备忘 Desk Screening Memo
 
@@ -94,10 +95,13 @@ ZH：标题改为《编辑初筛备忘（模拟）》，其余小节逐项对应
 <逐条列类别、证据、位置、来源>
 
 ## 产出
-<决定信 / 分析 / advisory / Word 文件>
+<deliverables/初筛/editor_decision.md 与 editor_decision.docx>
 
 ## 下一步
-- Desk Reject / Return：流程结束，不进入外审。
+- Return to Author：流程结束，不进入外审。
+- Desk Reject：**必须询问用户**“初筛结果为 Desk Reject，是否仍要进入审稿人审稿？”
+  - 结束，只保留初筛报告（推荐）→ 流程结束。
+  - 覆盖初筛结论，继续外审 → 在 `00_intake.md` 记录 `desk_reject_overridden: true`、`override_reason`、`overridden_at`，保留原初筛结论后执行 Stage 2。
 - Send for Review：**询问用户**“初筛结果为送审，是否进入审稿人审稿？”
   - 进入外审 → 执行 Stage 2。
   - 暂不送审 → 保留初筛报告，结束。
@@ -140,7 +144,7 @@ ZH：完整中文信，称呼、退回原因、逐项修改要求一一对应。
 - `<manuscript_id>`：模拟用 `SIM-YYYY-XXXX`；`real` 模式用原编号。
 - `<author>`：从 title page / cover letter 取姓名；不要根据姓名猜性别或称谓；不确定用 `Dear <Author Name>,`。
 - `<REASON_PARAGRAPH>`：主因 1 段 + 次因最多 2 段，按 Decision Ledger 顺序拼接；完整理由库见 `references/desk-decision-reasons.md`。其余已核实的立即拒稿触发点由 `additional_triggers` 在理由段后逐条列出，不得省略。
-- **Real Submission File Advisory**：决定信末尾追加 `submission_file_advisory` 摘要，并生成 `submission_file_advisory_en.md` / `_zh.md`；写明哪些输入格式不能用于真实投稿、真实投稿需要哪些文件。该提示不进入 `reasons`。
+- **Real Submission File Advisory**：把 `submission_file_advisory` 完整合并进唯一的编辑决定信；写明哪些输入格式不能用于真实投稿、真实投稿需要哪些文件。该提示不进入 `reasons`，不再单独生成文件。
 - 编辑署名：`Handling Editor (simulated)`；不要复制样例中的真实编辑姓名。
 - Elsevier 标准页脚（FAQ/客服/防诈骗）可按需附上；技能默认不复制，以免冗长。
 
@@ -380,13 +384,14 @@ Recommendation: <Accept | Minor Revision | Major Revision | Reject and Resubmit 
 - Location: <section/page/figure/table/equation/quote>
 - Context and assumptions: <...>
 - Evidence: <...>
+- Discovery trace: <method; materials checked; observation; conclusion>
 - Strongest counterevidence: <...>
 - Countercheck result: <confirmed | narrowed>
 - Affected claims: <...>
 - Requested action: <smallest sufficient correction>
 
-## Minor Issues
-1. <...>
+## Additional Notes (merged into this report)
+1. <minor comment + brief discovery trace>
 
 ## Questions to Authors
 1. <answerable question>
@@ -464,7 +469,7 @@ ZH：完整中文版；所有字段、编号、严重度、confidence 与英文�
 
 ## E. 决定邮件 Decision Email
 
-> 输入是 `04_decision_r1/decision_email.json`（双语 bundle，见 `assets/review-bundle-template.json`）。由 `scripts/render_review_docs.py` 生成 Markdown + Word。**保留各 Reviewer 分节原文，不合并、不改写、不删条；密评不写入。**
+> 输入是 `04_decision_r1/decision_email.json`（结构化 bundle，见 `assets/review-bundle-template.json`）。由 `scripts/render_review_docs.py` 在 `deliverables/独立审稿/md格式` 与 `word格式` 中生成 Markdown + Word。**保留各 Reviewer 分节原文，不合并、不改写、不删条；密评不写入。**
 
 EN:
 
@@ -511,14 +516,15 @@ Reviewers' comments:
 
 ZH：完整中文版；稿件信息、决定、编辑总评、Reviewer 编号、每节意见条数与英文版一一对应。Reviewer 原话逐条翻译，不增删、不合并。`record_number` 可保留真实记录号的跳号；不填则顺序编号。
 
-**主报告最多 16 条 major（不是配额，可以少于 16，甚至没有）；minor issues 不进入决定邮件**，由 bundle 的 `additional_notes` 生成 `reviewerN_additional_notes_en/zh.md` + `.docx`（中文标题“额外需要注意”）。
+**主报告最多 16 条 major（不是配额，可以少于 16，甚至没有）；minor issues 不进入决定邮件**，但会并入每位审稿人的独立报告。
 
-每位审稿人的独立文件由同一 bundle 生成：
+每位审稿人只生成一份报告，合并 major/minor 意见，并为每条意见展示“发现来源”：
 
 ```
-03_round1/reviewer1_en.md + reviewer1_zh.md + 同名 .docx
-03_round1/reviewer1_additional_notes_en.md + _zh.md + 同名 .docx
-03_round1/reviewer2_en.md + reviewer2_zh.md + 同名 .docx
+deliverables/独立审稿/md格式/reviewer_1.md
+deliverables/独立审稿/word格式/reviewer_1.docx
+deliverables/独立审稿/md格式/reviewer_2.md
+deliverables/独立审稿/word格式/reviewer_2.docx
 ...
 ```
 

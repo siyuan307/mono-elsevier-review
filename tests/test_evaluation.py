@@ -30,6 +30,12 @@ def make_review(issue_keys, reviewer_id="R1"):
                 "result": "confirmed",
                 "notes": "The comparison is absent.",
             },
+            "discovery_trace": {
+                "method": "cross-check",
+                "checked_materials": ["Section 3.2", "Table 2", "Appendix"],
+                "observation": "The required comparison is absent from the reported results.",
+                "conclusion": "The central claim remains unsupported after checking the strongest available evidence.",
+            },
             "affected_claims": ["C1"],
             "requested_action": "Provide the comparison or narrow the claim.",
             "confidence": 4,
@@ -120,6 +126,18 @@ class EvaluationTests(unittest.TestCase):
             "review": review,
         }])
         self.assertEqual(report["summary"]["valid_review_rate"], 0.0)
+        self.assertTrue(report["cases"][0]["validation_errors"])
+
+    def test_evidence_completeness_requires_discovery_trace(self):
+        review = make_review(["missing-ablation"])
+        review["issues"][0].pop("discovery_trace")
+        report = ev.evaluate_cases([{
+            "case_id": "missing-discovery",
+            "expected_issue_keys": ["missing-ablation"],
+            "allowed_issue_keys": ["missing-ablation"],
+            "review": review,
+        }])
+        self.assertEqual(report["cases"][0]["metrics"]["evidence_complete"], 0)
         self.assertTrue(report["cases"][0]["validation_errors"])
 
     def test_malformed_cases_and_countercheck_do_not_crash_evaluation(self):

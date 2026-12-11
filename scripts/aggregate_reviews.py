@@ -267,6 +267,19 @@ def validate_review(data, source):
                             )
                 if not is_one_of(countercheck.get("result"), {"confirmed", "narrowed"}):
                     errors.append(f"{source}: issue #{index} countercheck.result must be confirmed or narrowed")
+            discovery = issue.get("discovery_trace")
+            if not isinstance(discovery, dict):
+                errors.append(f"{source}: issue #{index} discovery_trace is required for major/fatal issues")
+            else:
+                for field in ("method", "observation", "conclusion"):
+                    value = discovery.get(field)
+                    if not isinstance(value, str) or not value.strip():
+                        errors.append(f"{source}: issue #{index} discovery_trace.{field} must be non-empty")
+                materials = discovery.get("checked_materials")
+                if not isinstance(materials, list) or not materials:
+                    errors.append(f"{source}: issue #{index} discovery_trace.checked_materials must be a non-empty list")
+                elif any(not isinstance(item, str) or not item.strip() for item in materials):
+                    errors.append(f"{source}: issue #{index} discovery_trace.checked_materials must contain non-empty strings")
     major_count = sum(
         1 for issue in issues
         if isinstance(issue, dict) and issue.get("severity") in ("major", "fatal")

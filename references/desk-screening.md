@@ -177,17 +177,18 @@ python scripts/preflight_desk.py <manuscript> \
 - 桌拒理由从 `desk-decision-reasons.md` 的理由库选：主因 1 个 + 次因最多 2 个；不写死 novelty；`format` 单独出现只能 `Return to Author`。
 - **声明与文件缺失**：利益冲突声明缺失只标 FLAG 并提醒正式投稿必须提交；其余声明、CRediT、Author Agreement、cover letter、highlights 等缺失全部进入建议，不阻断、不桌拒。只有已核实的作者身份/贡献矛盾或诚信问题才用 `compliance` / `ethics` 作主因。
 - **硬性限额不分刊级**：页数、参考文献、摘要词数、标题字符、关键词数量、highlights 条数/字符等高置信超标时，用 `hard_limit` 作主因直接 Desk Reject；不得因“可修复”改为 Return to Author。
-- **全部触发点写全**：`reasons` 之外的其他已核实立即拒稿触发点写入 `additional_triggers`；决定信 EN/ZH 与桌拒分析必须逐条列出全部触发点，不得只写主因或只列前三项。
-- **Real Submission File Advisory**：每个 Desk Decision（Desk Reject / Return / Send）都必须生成 `submission_file_advisory_en.md` + `_zh.md`，并在决定信与中文分析中加入提示；写明哪些输入格式不能用于真实投稿、真实投稿需要哪些文件。该提示是输出层清单，不进入 `reasons`。
+- **全部触发点写全**：`reasons` 之外的其他已核实立即拒稿触发点写入 `additional_triggers`；唯一的编辑决定信必须逐条列出全部触发点，不得只写主因或只列前三项。
+- **Real Submission File Advisory**：每个 Desk Decision（Desk Reject / Return / Send）都必须把真实投稿文件提示合并进唯一的编辑决定信；写明哪些输入格式不能用于真实投稿、真实投稿需要哪些文件。该提示是输出层清单，不进入 `reasons`，不再单独生成文件。
 - 写 `01_desk/desk_decision.json`（`journal` = Stage 0 全名；理由码、证据、位置、来源、confidence、`finding_zh`、`fixes_zh`），再运行
-  `python scripts/render_desk_decision.py 01_desk/desk_decision.json --out-dir 01_desk [--docx]`。
-- 输出：`Desk Reject` → 英文信 + 完整中文信 + 中文分析文档；`Return to Author` → 英文信 + 中文全信；`Send for Review` → 英文/中文送审通知。含 `submission_file_advisory` 时另生成 EN/ZH advisory 文件；`--docx` 时同时生成 Word（缺 `python-docx` 则只出 Markdown 并注明）。
+  `python scripts/render_desk_decision.py 01_desk/desk_decision.json --out-dir deliverables/初筛 --lang auto`。
+- 输出：只生成 `deliverables/初筛/editor_decision.md` 与 `editor_decision.docx`。Desk Reject / Return / Send 的决定、理由、初筛说明、全部触发点与真实投稿注意事项都合并在这一个文件中；缺 `python-docx` 时明确报错，不静默降级。
 - 送审通知用 B2 的 sample-derived 模板；不复用样例中的真实 tracking UUID、微信签名链接或编辑部签名。
 
 ### 5.3 初筛报告与外审确认
 
 - 初筛完成后，先向用户报告：Desk Decision、主因/次因、全部触发点、Scope 结论、学术初筛摘要、产出文件与 Real Submission File Advisory。
-- `Desk Reject` / `Return to Author`：报告后结束，不进入 Stage 2。
+- `Return to Author`：报告后结束，不进入 Stage 2。
+- `Desk Reject`：报告后必须显式询问“初筛结果为 Desk Reject，是否仍要进入审稿人审稿？”；默认选项为“结束，只保留初筛报告（推荐）”。只有用户明确选择“覆盖初筛结论，继续外审”才执行 Stage 2，并在 `00_intake.md` 记录 `desk_reject_overridden: true`、`override_reason`、`overridden_at`；原初筛结论与决定信保留不变。
 - `Send for Review`：报告后用交互式提问询问“初筛结果为送审，是否进入审稿人审稿？”；用户选择“进入外审”后才执行 Stage 2。
 - 跳过初筛同样先报告并询问；用户未确认前不得创建 reviewer pool、启动审稿子代理或生成外审文件。
 

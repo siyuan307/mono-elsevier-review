@@ -29,6 +29,12 @@ def make_issue(issue_id, dimension="statistics", severity="major", claim="Eviden
             "result": "confirmed",
             "notes": "No supplied passage resolves the missing evidence.",
         },
+        "discovery_trace": {
+            "method": "cross-check",
+            "checked_materials": ["Section 3.2", "Table 2", "Appendix"],
+            "observation": "The required comparison is absent from the reported results.",
+            "conclusion": "The central claim remains unsupported after checking the strongest available evidence.",
+        },
         "affected_claims": ["C1"],
         "requested_action": "Provide the missing evidence or weaken the claim.",
         "confidence": 4,
@@ -350,6 +356,13 @@ class AggregateReviewTests(unittest.TestCase):
         review = make_review("R1", issues=[issue])
         errors = ar.validate_review(review, "reviewer1.json")
         self.assertTrue(any("countercheck" in error for error in errors))
+
+    def test_major_issue_requires_discovery_trace(self):
+        issue = make_issue("R1-M1")
+        issue.pop("discovery_trace")
+        review = make_review("R1", issues=[issue])
+        errors = ar.validate_review(review, "reviewer1.json")
+        self.assertTrue(any("discovery_trace" in error for error in errors))
 
     def test_issue_key_is_required_and_unique(self):
         issue = make_issue("R1-M1")

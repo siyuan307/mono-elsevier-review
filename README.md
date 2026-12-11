@@ -9,7 +9,7 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A journal-agnostic **Elsevier desk-screening + external-review simulation skill** for Qoder / Claude Code-style agents. It turns a manuscript into a simulated editorial pipeline: journal resolution → desk screening → reviewer assignment → isolated reviewer agents → issue-level aggregation → bilingual decision email.
+A journal-agnostic **Elsevier desk-screening + external-review simulation skill** for Qoder / Claude Code-style agents. It turns a manuscript into a simulated editorial pipeline: journal resolution → desk screening → reviewer assignment → isolated reviewer agents → issue-level aggregation → adaptive-language decision email and reviewer reports.
 
 > 中文简介：这是一个用于 **Elsevier 期刊审稿全流程模拟** 的 skill。它不是某一个期刊的专用工具，而是按目标期刊的官方 Guide 与影响因子动态配置；所有审稿人都是同领域、同水平的独立子代理。
 
@@ -59,7 +59,9 @@ The skill is deliberately journal-agnostic: it resolves the target journal onlin
 | Editorial audit | Frozen reviews receive a separate seven-layer forensic consistency audit; audit findings are never mislabeled as reviewer consensus |
 | Aggregation | Issue-level matrix, contradiction detection, R_adj adjudication, contamination check, forensic-audit integration; no vote counting |
 | Decision policy | Elsevier major-revision window is 1 month; workload >30 days → Reject and Resubmit; unsalvageable → Reject |
-| Bilingual output | EN/ZH decision email, per-reviewer main reports, additional notes, and Word files when `python-docx` is installed |
+| Adaptive delivery | One user-language decision per stage, delivered in Markdown + Word; bilingual output only on request |
+| Discovery trace | Every reviewer comment includes how it was found: materials checked, method, observation, countercheck, and conclusion |
+| Natural review style | Anti-defensive, humanized reviewer prose with a pre-freeze style pass and deterministic lint; evidence and decisions stay unchanged |
 | Safety | Simulated decisions only; no real journal names hardcoded; no manuscript data included; reviewer identities are simulated |
 
 ## Pipeline
@@ -68,11 +70,11 @@ The skill is deliberately journal-agnostic: it resolves the target journal onlin
 Stage 0    journal resolution (Crossref, Elsevier only)
 Stage 0.5  ask whether to enable desk screening
 Stage 1    desk screening → Desk Decision → report to user
-Stage 1.5  gate: report; if Send for Review, ask the user before Stage 2
+Stage 1.5  gate: report; ask before Stage 2, including an explicit Desk Reject override option
 Stage 2    reviewer assignment (same-field / same-level pool)
 Stage 3    independent reviewer subagents (fresh context, isolated packets, coverage + countercheck)
 Stage 3.5  frozen-review forensic audit → issue-level aggregation + conflict / R_adj check
-Stage 4    bilingual decision email + per-reviewer reports
+Stage 4    adaptive-language decision email + per-reviewer reports with discovery traces
 Stage 5    revision plan + point-by-point response (optional)
 Stage 6    re-review (optional)
 Stage 7    final report (optional)
@@ -143,8 +145,8 @@ scripts/
   preflight_desk.py               Deterministic technical/preflight checks
   forensic_audit.py               Validate and render the editorial forensic audit
   aggregate_reviews.py            Issue-level aggregation and conflict report
-  render_desk_decision.py         Desk decision letters and analysis
-  render_review_docs.py           Bilingual decision email and reviewer documents
+  render_desk_decision.py         Single editorial decision in Markdown + Word
+  render_review_docs.py           Decision email and reviewer reports in md格式/word格式
 tests/
   test_*.py                       Regression tests
   fixtures/                       Synthetic fixtures and placeholder journals
@@ -189,10 +191,11 @@ The preflight handles PDF / DOCX / TeX / Markdown / TXT. It checks:
 ### Desk decision rendering
 
 ```bash
-python scripts/render_desk_decision.py 01_desk/desk_decision.json --out-dir 01_desk --docx
+python scripts/render_desk_decision.py 01_desk/desk_decision.json \
+  --out-dir deliverables/初筛 --lang auto
 ```
 
-Produces the EN/ZH decision letters, the Chinese desk-reject analysis, the Real Submission File Advisory, and optional Word files.
+Produces one `editor_decision.md` and `editor_decision.docx` in the user's language. Reasons, screening notes, and the real-submission advisory are merged into the decision.
 
 ### Frozen-review forensic audit
 
@@ -219,11 +222,10 @@ Produces `review_matrix.json`, `contradiction_report.json`, and `editor_brief_zh
 
 ```bash
 python scripts/render_review_docs.py 04_decision_r1/decision_email.json \
-  --decision-out 04_decision_r1 \
-  --reviewer-out 03_round1
+  --out-dir deliverables/独立审稿 --lang auto
 ```
 
-Produces the bilingual decision email and per-reviewer main reports + additional notes, in Markdown and Word (unless `--no-docx`).
+Produces `md格式/` and `word格式/` folders. Each contains one decision email and one report per reviewer. Reviewer reports merge major/minor comments and include a discovery trace for every comment.
 
 ## Desk screening
 
@@ -233,6 +235,8 @@ The desk stage is a simulated handling-editor assessment, not a full peer review
 2. **Scope** — official Aims & Scope plus a recent-publication check in the same journal. Scope ≠ desk reject unless the official scope is a mismatch and the recent check finds zero similar articles.
 3. **Academic screening** — novelty, completeness, method/claims, significance, clarity, article type, ethics.
 4. **Desk Decision** — `Desk Reject`, `Return to Author`, or `Send for Review`; reason categories are evidence-anchored.
+
+After a Desk Reject, the skill explicitly asks whether to stop or override the desk decision and continue to reviewer assignment. Overrides are recorded in `00_intake.md` and never erase the original desk decision.
 
 Hard limits (pages, references, abstract/title/keywords, highlights count/characters) are direct Desk Reject triggers and are not downgraded to “return for reformatting”. A missing conflict-of-interest declaration is flagged as a formal-submission requirement but does not block initial screening. Other missing declarations, CRediT, author agreements, cover letters, and highlights are advisories only. Only verified author-identity/contribution contradictions or integrity issues may support a compliance/ethics Desk Reject.
 
@@ -248,8 +252,9 @@ The Real Submission File Advisory is output-only. It tells the author what is no
 - **Main report cap**: each reviewer's main report contains at most 16 major comments. This is a cap, not a quota; fewer is fine, including none. The aggregator rejects reports that exceed the cap or contain empty evidence.
 - **Editorial forensic audit**: after reviews are frozen, a separate editor pass checks arithmetic, metric bounds, prose/table/figure consistency, aggregation units, provenance/leakage, dispersion/sensitivity, and reproducibility. The audit must match the reviews' journal, round, and manuscript version; blocking findings set `decision_blocked` and return exit code 3.
 - **Pool gate**: aggregation requires at least 3 completed L1–L3 reports or 5 L4–L5 reports, with one level, journal, and manuscript version across the pool.
-- **Minor issues**: written to `reviewerN_additional_notes_en/zh.md` (“额外需要注意”), not to the decision email.
-- **Bilingual bundle**: each reviewer also writes `reviewerN_bundle.json` with summary/comments/additional_notes in EN/ZH; the editor uses it to build the decision email without inventing reviewer content.
+- **Discovery trace**: every major/fatal issue records how it was found, which materials were checked, what was observed, and how counterevidence was handled.
+- **Single reviewer report**: major and minor comments are merged into one report per reviewer; minor comments stay out of the decision email.
+- **Structured bundle**: each reviewer writes `reviewerN_bundle.json` with `text` and `discovery` for every comment; the editor uses it to build the decision email and reviewer report without inventing content.
 - **Aggregation**: issue-level evidence matrix, contradictions, contamination check and R_adj when needed; no average score and no simple majority.
 
 ## Decision policy
@@ -270,37 +275,29 @@ A typical run produces:
 
 ```text
 00_intake.md
-01_desk/
-  journal_pack.json
-  preflight_zh.md
-  desk_decision.json
-  screening_en.md / screening_zh.md
-  decision_letter_en.md / decision_letter_zh.md (+ .docx)
-  desk_reject_analysis_zh.md (+ .docx, Desk Reject only)
-  submission_file_advisory_en/zh.md (+ .docx)
-02_assignment/
-  reviewer_pool.json
-  reviewer_ledger.json
-  packets/R1..Rn/
-  assignment_en.md / assignment_zh.md
-03_round1/
-  reviewerN.json
-  bundles/reviewerN_bundle.json
-  reviewerN_en/zh.md (+ .docx)
-  reviewerN_additional_notes_en/zh.md (+ .docx)
-  aggregation/review_matrix.json
-  aggregation/contradiction_report.json
-  aggregation/editor_brief_zh.md
-04_decision_r1/
-  workload_assessment_zh.md
-  decision_email.json
-  decision_email_en/zh.md (+ .docx)
+01_desk/                 # internal journal pack, preflight, decision JSON, screening memo
+02_assignment/           # internal pool, ledger, packets, assignment memo
+03_round1/               # internal reviewer JSON, bundles, aggregation, forensic audit
+04_decision_r1/          # internal workload assessment and decision bundle
 05_revision/ (optional)
 06_round2/ (optional)
 07_final/ (optional)
+deliverables/
+  初筛/
+    editor_decision.md
+    editor_decision.docx
+  独立审稿/
+    md格式/
+      decision_email.md
+      reviewer_1.md
+      ...
+    word格式/
+      decision_email.docx
+      reviewer_1.docx
+      ...
 ```
 
-The Chinese decision letter and decision email use the Chinese title (`title_zh`) and Chinese advisory fields; reviewer sections are preserved verbatim and are not merged by theme.
+Only `deliverables/` is user-facing. The default language follows the user; `_en` / `_zh` suffixes appear only when bilingual output is explicitly requested.
 
 ## Configuration and journal packs
 
@@ -343,7 +340,8 @@ The suite covers:
 - reviewer evidence contract (coverage, issue keys, countercheck, non-empty evidence, 16-major cap);
 - frozen-review forensic audit validation, rendering, and aggregation integration;
 - review aggregation (recommendation distribution, factual conflicts, R_adj triggers, contamination);
-- bilingual decision email rendering (major/minor, additional notes, Reject and Resubmit, Chinese title, Word);
+- adaptive-language decision and reviewer-report rendering (discovery traces, MD/Word folders, Reject and Resubmit);
+- anti-defensive review style lint and renderer gate;
 - behavioral evaluation metrics for issue recall, false positives, and evidence completeness; add `--enforce` to make the evaluation return nonzero when thresholds fail.
 
 CI runs the same suite on Python 3.10 and 3.12 via `.github/workflows/tests.yml`.

@@ -5,6 +5,8 @@ import re
 import sys
 from pathlib import Path
 
+import review_style_lint
+
 try:
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -57,6 +59,11 @@ LABELS = {
         "summary": "Summary",
         "comments": "Comments",
         "additional_notes": "Additional Notes",
+        "discovery": "Discovery trace",
+        "severity": "Severity",
+        "location": "Location",
+        "confidence": "Confidence",
+        "recommendation": "Recommendation",
         "ae_metareview": "Associate Editor Metareview",
         "login": (
             "To view your reviewer feedback, please log in to the journal's Editorial Manager "
@@ -83,6 +90,11 @@ LABELS = {
         "summary": "摘要",
         "comments": "意见",
         "additional_notes": "额外需要注意",
+        "discovery": "发现来源",
+        "severity": "严重度",
+        "location": "位置",
+        "confidence": "置信度",
+        "recommendation": "推荐决定",
         "ae_metareview": "副主编综合意见",
         "login": "如需查看审稿反馈，请登录期刊 Editorial Manager 站点，在“Submissions with a Decision”中打开本稿件。",
         "anti_fraud": "防诈骗提示：不要因接收函支付任何费用；请通过期刊官方网站核实所有通信。",
@@ -103,7 +115,13 @@ def load_bundle(path):
 
 
 def validate_bundle(data):
+    if not isinstance(data, dict):
+        raise ValueError("review bundle must be an object")
     errors = []
+    if data.get("language") is not None and (
+        not isinstance(data["language"], str) or data["language"] not in {"en", "zh"}
+    ):
+        errors.append(f"invalid language: {data['language']!r}")
     for field in ("manuscript_id", "title", "journal", "decision", "editor_summary", "reviewers"):
         if field not in data:
             errors.append(f"missing field: {field}")
@@ -119,33 +137,42 @@ def validate_bundle(data):
         errors.append("reviewers must be a non-empty list")
         reviewers = []
     seen_ids = set()
+    seen_stems = set()
     for index, reviewer in enumerate(reviewers, 1):
         prefix = f"reviewers[{index}]"
         if not isinstance(reviewer, dict):
             errors.append(f"{prefix} must be an object")
             continue
         reviewer_id = reviewer.get("reviewer_id")
-        if not reviewer_id:
-            errors.append(f"{prefix} missing reviewer_id")
+        if not isinstance(reviewer_id, str) or not reviewer_id.strip():
+            errors.append(f"{prefix} reviewer_id must be a non-empty string")
         elif reviewer_id in seen_ids:
             errors.append(f"duplicate reviewer_id: {reviewer_id}")
         else:
             seen_ids.add(reviewer_id)
+        record_number = reviewer.get("record_number", index)
+        if record_number is not None and not isinstance(record_number, (int, str)):
+            errors.append(f"{prefix}.record_number must be an integer or string")
+            record_number = index
+        stem = re.sub(r"[^a-zA-Z0-9_-]", "", str(record_number)) or str(index)
+        if stem in seen_stems:
+            errors.append(f"duplicate reviewer output stem: {stem}")
+        seen_stems.add(stem)
         if reviewer.get("summary") is not None:
             _require_bilingual(reviewer.get("summary"), f"{prefix}.summary", errors)
         comments = reviewer.get("comments")
-        if not isinstance(comments, list) or not comments:
-            errors.append(f"{prefix}.comments must be a non-empty list")
+        if not isinstance(comments, list):
+            errors.append(f"{prefix}.comments must be a list")
             continue
         for comment_index, comment in enumerate(comments, 1):
-            _require_bilingual(comment, f"{prefix}.comments[{comment_index}]", errors)
+            _validate_comment(comment, f"{prefix}.comments[{comment_index}]", errors)
         additional_notes = reviewer.get("additional_notes")
         if additional_notes is not None:
             if not isinstance(additional_notes, list):
                 errors.append(f"{prefix}.additional_notes must be a list")
             else:
                 for note_index, note in enumerate(additional_notes, 1):
-                    _require_bilingual(note, f"{prefix}.additional_notes[{note_index}]", errors)
+                    _validate_comment(note, f"{prefix}.additional_notes[{note_index}]", errors)
     if errors:
         raise ValueError("; ".join(errors))
 
@@ -158,6 +185,42 @@ def _require_bilingual(value, prefix, errors):
         text = value.get(lang)
         if not isinstance(text, str) or not text.strip():
             errors.append(f"{prefix}.{lang} must be a non-empty string")
+
+
+def _validate_comment(value, prefix, errors):
+    if not isinstance(value, dict):
+        errors.append(f"{prefix} must be an object")
+        return
+    if "text" not in value:
+        errors.append(f"{prefix} must contain text and discovery")
+        return
+    _require_bilingual(value.get("text"), f"{prefix}.text", errors)
+    _require_bilingual(value.get("discovery"), f"{prefix}.discovery", errors)
+    if value.get("severity") is not None and value["severity"] not in {"major", "minor", "fatal"}:
+        errors.append(f"{prefix}.severity must be major/minor/fatal")
+    if value.get("confidence") is not None and (
+        type(value["confidence"]) is not int or not 1 <= value["confidence"] <= 5
+    ):
+        errors.append(f"{prefix}.confidence must be an integer 1-5")
+
+
+def comment_text(comment, lang):
+    if isinstance(comment, dict) and "text" in comment:
+        return comment["text"][lang]
+    return comment[lang]
+
+
+def comment_discovery(comment, lang):
+    if isinstance(comment, dict) and isinstance(comment.get("discovery"), dict):
+        return comment["discovery"].get(lang, "")
+    return ""
+
+
+def format_location(location, lang):
+    if not isinstance(location, dict) or not location:
+        return ""
+    parts = [f"{key}={value}" for key, value in location.items()]
+    return ", ".join(parts)
 
 
 def clean_comment(text):
@@ -228,7 +291,7 @@ def build_email_markdown(bundle, lang):
         if summary:
             lines += [summary[lang], ""]
         for comment_index, comment in enumerate(reviewer["comments"], 1):
-            lines += [f"{comment_index}. {clean_comment(comment[lang])}", ""]
+            lines += [f"{comment_index}. {clean_comment(comment_text(comment, lang))}", ""]
     metareview = bundle.get("associate_editor_metareview")
     if metareview:
         lines += [f"## {labels['ae_metareview']}", "", metareview[lang], ""]
@@ -236,6 +299,25 @@ def build_email_markdown(bundle, lang):
         lines += [labels["anti_fraud"], ""]
     lines.append(labels["thanks"].format(journal=bundle["journal"]))
     return "\n".join(lines).rstrip() + "\n"
+
+
+def append_comment_block(lines, comment, number, lang):
+    labels = LABELS[lang]
+    lines += [f"### {number}. {clean_comment(comment_text(comment, lang))}", ""]
+    if isinstance(comment, dict):
+        severity = comment.get("severity")
+        location = format_location(comment.get("location"), lang)
+        confidence = comment.get("confidence")
+        if severity:
+            lines.append(f"- {labels['severity']}: {severity}")
+        if location:
+            lines.append(f"- {labels['location']}: {location}")
+        if confidence is not None:
+            lines.append(f"- {labels['confidence']}: {confidence}")
+        if severity or location or confidence is not None:
+            lines.append("")
+    discovery = comment_discovery(comment, lang)
+    lines += [f"**{labels['discovery']}**", "", discovery or ("未提供发现来源。" if lang == "zh" else "No discovery trace was provided."), ""]
 
 
 def build_reviewer_markdown(bundle, reviewer, index, lang):
@@ -249,30 +331,22 @@ def build_reviewer_markdown(bundle, reviewer, index, lang):
         f"{labels['journal']}{label_separator(lang)}{bundle['journal']}",
         "",
     ]
+    if reviewer.get("recommendation"):
+        lines.append(f"- {labels['recommendation']}: {reviewer['recommendation']}")
+    if reviewer.get("confidence") is not None:
+        lines.append(f"- {labels['confidence']}: {reviewer['confidence']}")
+    lines.append("")
     summary = reviewer.get("summary")
     if summary:
         lines += [f"## {labels['summary']}", "", summary[lang], ""]
     lines += [f"## {labels['comments']}", ""]
     for comment_index, comment in enumerate(reviewer["comments"], 1):
-        lines += [f"{comment_index}. {clean_comment(comment[lang])}", ""]
-    return "\n".join(lines).rstrip() + "\n"
-
-
-def build_additional_notes_markdown(bundle, reviewer, index, lang):
-    labels = LABELS[lang]
-    number = reviewer_number(reviewer, index)
-    lines = [
-        f"# {labels['reviewer_report']} #{number} — {labels['additional_notes']}",
-        "",
-        f"{labels['manuscript_number']}{label_separator(lang)}{bundle['manuscript_id']}",
-        f"{labels['manuscript_title']}{label_separator(lang)}{manuscript_title(bundle, lang)}",
-        f"{labels['journal']}{label_separator(lang)}{bundle['journal']}",
-        "",
-        f"## {labels['additional_notes']}",
-        "",
-    ]
-    for note_index, note in enumerate(reviewer.get("additional_notes") or [], 1):
-        lines += [f"{note_index}. {clean_comment(note[lang])}", ""]
+        append_comment_block(lines, comment, comment_index, lang)
+    notes = reviewer.get("additional_notes") or []
+    if notes:
+        lines += [f"## {labels['additional_notes']}", ""]
+        for note_index, note in enumerate(notes, 1):
+            append_comment_block(lines, note, note_index, lang)
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -330,6 +404,23 @@ def add_numbered_comment(doc, number, text):
     paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
 
 
+def add_comment_block_docx(doc, comment, number, lang):
+    labels = LABELS[lang]
+    add_heading(doc, f"{number}. {clean_comment(comment_text(comment, lang))}", 11)
+    if isinstance(comment, dict):
+        severity = comment.get("severity")
+        location = format_location(comment.get("location"), lang)
+        confidence = comment.get("confidence")
+        if severity:
+            add_label_value(doc, labels["severity"], severity, lang)
+        if location:
+            add_label_value(doc, labels["location"], location, lang)
+        if confidence is not None:
+            add_label_value(doc, labels["confidence"], confidence, lang)
+    add_heading(doc, labels["discovery"], 10)
+    add_body(doc, comment_discovery(comment, lang) or ("未提供发现来源。" if lang == "zh" else "No discovery trace was provided."))
+
+
 def add_small_note(doc, text):
     paragraph = doc.add_paragraph()
     run = paragraph.add_run(text)
@@ -363,7 +454,7 @@ def write_email_docx(bundle, lang, path):
         if summary:
             add_body(doc, summary[lang])
         for comment_index, comment in enumerate(reviewer["comments"], 1):
-            add_numbered_comment(doc, comment_index, comment[lang])
+            add_numbered_comment(doc, comment_index, comment_text(comment, lang))
     metareview = bundle.get("associate_editor_metareview")
     if metareview:
         add_heading(doc, labels["ae_metareview"], 12)
@@ -383,49 +474,59 @@ def write_reviewer_docx(bundle, reviewer, index, lang, path):
     add_label_value(doc, labels["manuscript_number"], bundle["manuscript_id"], lang)
     add_label_value(doc, labels["manuscript_title"], manuscript_title(bundle, lang), lang)
     add_label_value(doc, labels["journal"], bundle["journal"], lang)
+    if reviewer.get("recommendation"):
+        add_label_value(doc, labels["recommendation"], reviewer["recommendation"], lang)
+    if reviewer.get("confidence") is not None:
+        add_label_value(doc, labels["confidence"], reviewer["confidence"], lang)
     summary = reviewer.get("summary")
     if summary:
         add_heading(doc, labels["summary"], 12)
         add_body(doc, summary[lang])
     add_heading(doc, labels["comments"], 12)
     for comment_index, comment in enumerate(reviewer["comments"], 1):
-        add_numbered_comment(doc, comment_index, comment[lang])
+        add_comment_block_docx(doc, comment, comment_index, lang)
+    notes = reviewer.get("additional_notes") or []
+    if notes:
+        add_heading(doc, labels["additional_notes"], 12)
+        for note_index, note in enumerate(notes, 1):
+            add_comment_block_docx(doc, note, note_index, lang)
     doc.save(str(path))
 
 
-def write_additional_notes_docx(bundle, reviewer, index, lang, path):
-    labels = LABELS[lang]
-    number = reviewer_number(reviewer, index)
-    doc = Document()
-    configure_document(doc)
-    add_title(doc, f"{labels['reviewer_report']} #{number} — {labels['additional_notes']}")
-    add_label_value(doc, labels["manuscript_number"], bundle["manuscript_id"], lang)
-    add_label_value(doc, labels["manuscript_title"], manuscript_title(bundle, lang), lang)
-    add_label_value(doc, labels["journal"], bundle["journal"], lang)
-    add_heading(doc, labels["additional_notes"], 12)
-    for note_index, note in enumerate(reviewer.get("additional_notes") or [], 1):
-        add_numbered_comment(doc, note_index, note[lang])
-    doc.save(str(path))
+def clean_generated_outputs(directory):
+    if not directory.exists():
+        return
+    patterns = (
+        "decision_email*.md", "decision_email*.docx",
+        "reviewer_*.md", "reviewer_*.docx",
+        "reviewer*_additional_notes_*.*",
+    )
+    for pattern in patterns:
+        for path in directory.glob(pattern):
+            if path.is_file():
+                path.unlink()
 
 
-def safe_reviewer_stem(reviewer, index):
-    stem = str(reviewer.get("record_number") or reviewer.get("reviewer_id") or index).lower().lstrip("r")
-    stem = re.sub(r"[^a-z0-9_-]", "", stem)
-    return stem or str(index)
+def resolve_languages(bundle, requested):
+    if requested == "both":
+        return [("en", "_en"), ("zh", "_zh")]
+    if requested in {"en", "zh"}:
+        return [(requested, "")]
+    language = str(bundle.get("language") or bundle.get("lang") or bundle.get("output_language") or "").lower()
+    if language in {"en", "zh"}:
+        return [(language, "")]
+    return [("en", "")]
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Render a bilingual review decision bundle to Markdown and DOCX.")
+    parser = argparse.ArgumentParser(description="Render decision email and reviewer reports in MD/Word folders.")
     parser.add_argument("bundle", help="Path to review_bundle.json")
-    parser.add_argument("--decision-out", required=True, help="Directory for the integrated decision email")
-    parser.add_argument("--reviewer-out", default=None, help="Directory for individual reviewer documents")
+    parser.add_argument("--out-dir", required=True, help="Deliverable root, e.g. deliverables/独立审稿")
+    parser.add_argument("--lang", choices=["auto", "en", "zh", "both"], default="auto")
     parser.add_argument("--no-docx", action="store_true", help="Write Markdown only")
     args = parser.parse_args(argv)
     if not args.no_docx and not DOCX_AVAILABLE:
-        print(
-            "python-docx is required for DOCX output. Install python-docx or rerun with --no-docx.",
-            file=sys.stderr,
-        )
+        print("python-docx is required for default Word delivery. Install python-docx first.", file=sys.stderr)
         return 2
 
     try:
@@ -434,37 +535,51 @@ def main(argv=None):
         print(str(exc), file=sys.stderr)
         return 2
 
-    decision_out = Path(args.decision_out)
-    decision_out.mkdir(parents=True, exist_ok=True)
-    reviewer_out = Path(args.reviewer_out) if args.reviewer_out else decision_out / "reviewers"
-    reviewer_out.mkdir(parents=True, exist_ok=True)
+    languages = resolve_languages(bundle, args.lang)
+    style_findings = review_style_lint.lint_bundle(bundle, langs=[lang for lang, _ in languages])
+    style_errors = [item for item in style_findings if item["severity"] == "error"]
+    if style_errors:
+        for item in style_errors:
+            print(f"review style error: {item['location']} ({item['lang']}): {item['matched']}", file=sys.stderr)
+        return 2
+    for item in style_findings:
+        if item["severity"] == "warning":
+            print(f"review style warning: {item['location']} ({item['lang']}): {item['matched']}", file=sys.stderr)
 
-    for lang in ("en", "zh"):
-        markdown = build_email_markdown(bundle, lang)
-        (decision_out / f"decision_email_{lang}.md").write_text(markdown, encoding="utf-8")
+    out_dir = Path(args.out_dir)
+    md_dir = out_dir / "md格式"
+    word_dir = out_dir / "word格式"
+    md_dir.mkdir(parents=True, exist_ok=True)
+    if not args.no_docx:
+        word_dir.mkdir(parents=True, exist_ok=True)
+    clean_generated_outputs(md_dir)
+    clean_generated_outputs(word_dir)
+
+    written = []
+    for lang, suffix in languages:
+        email_md = build_email_markdown(bundle, lang)
+        email_path = md_dir / f"decision_email{suffix}.md"
+        email_path.write_text(email_md, encoding="utf-8")
+        written.append(email_path)
         if not args.no_docx:
-            write_email_docx(bundle, lang, decision_out / f"decision_email_{lang}.docx")
+            email_docx = word_dir / f"decision_email{suffix}.docx"
+            write_email_docx(bundle, lang, email_docx)
+            written.append(email_docx)
 
-    for index, reviewer in enumerate(bundle["reviewers"], 1):
-        stem = safe_reviewer_stem(reviewer, index)
-        for lang in ("en", "zh"):
-            markdown = build_reviewer_markdown(bundle, reviewer, index, lang)
-            (reviewer_out / f"reviewer{stem}_{lang}.md").write_text(markdown, encoding="utf-8")
+        for index, reviewer in enumerate(bundle["reviewers"], 1):
+            number = reviewer_number(reviewer, index)
+            stem = re.sub(r"[^a-zA-Z0-9_-]", "", str(number)) or str(index)
+            report_md = build_reviewer_markdown(bundle, reviewer, index, lang)
+            report_path = md_dir / f"reviewer_{stem}{suffix}.md"
+            report_path.write_text(report_md, encoding="utf-8")
+            written.append(report_path)
             if not args.no_docx:
-                write_reviewer_docx(bundle, reviewer, index, lang, reviewer_out / f"reviewer{stem}_{lang}.docx")
-        if reviewer.get("additional_notes"):
-            for lang in ("en", "zh"):
-                markdown = build_additional_notes_markdown(bundle, reviewer, index, lang)
-                (reviewer_out / f"reviewer{stem}_additional_notes_{lang}.md").write_text(markdown, encoding="utf-8")
-                if not args.no_docx:
-                    write_additional_notes_docx(
-                        bundle, reviewer, index, lang, reviewer_out / f"reviewer{stem}_additional_notes_{lang}.docx"
-                    )
+                report_docx = word_dir / f"reviewer_{stem}{suffix}.docx"
+                write_reviewer_docx(bundle, reviewer, index, lang, report_docx)
+                written.append(report_docx)
 
-    print(
-        f"wrote decision email to {decision_out} and reviewer documents to {reviewer_out}"
-        + (" (Markdown only)" if args.no_docx else " (Markdown + DOCX)")
-    )
+    for path in written:
+        print(path)
     return 0
 
 

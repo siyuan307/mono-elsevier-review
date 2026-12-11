@@ -114,8 +114,8 @@
 }
 ```
 
-- `additional_triggers`：可选数组，用于承载主因/次因之外的全部已核实立即拒稿触发点；决定信 EN/ZH 与桌拒分析会逐条渲染。每项必须含 `code / finding_en / finding_zh / evidence / where / source / fixes_zh`；`code` 必须在理由库内。
-- `submission_file_advisory`：可选对象，输出层真实投稿文件提示；写明可接受的审阅输入格式、真实投稿不接受的格式、真实投稿必需文件。该提示不进入 `reasons`，不构成拒稿理由；renderer 会生成 `submission_file_advisory_en.md` / `_zh.md` 并写入决定信与分析。中文信/中文 advisory 优先使用 `title_zh`、`unacceptable_formats_zh`、`required_files_zh`、`notes_zh`；缺省回退英文。
+- `additional_triggers`：可选数组，用于承载主因/次因之外的全部已核实立即拒稿触发点；决定信会逐条渲染。每项必须含 `code / finding_en / finding_zh / evidence / where / source / fixes_zh`；`code` 必须在理由库内。
+- `submission_file_advisory`：可选对象，输出层真实投稿文件提示；写明可接受的审阅输入格式、真实投稿不接受的格式、真实投稿必需文件。该提示不进入 `reasons`，不构成拒稿理由；renderer 会把它合并进唯一的编辑决定信，不再单独生成 advisory 文件。中文信优先使用 `title_zh`、`unacceptable_formats_zh`、`required_files_zh`、`notes_zh`；缺省回退英文。
 
 - `journal`：必须等于 Stage 0 锁定的期刊全名；渲染前与 `00_intake.md` 的 `Journal Resolution` 核对，不一致就停止。不得写死任何示例刊；`scope_recent_search` 的匹配也必须来自同一期刊。
 - `desk_reject`：必须有 `primary_reason` 和至少一个 `reasons` 条目；主因条目必须有 `evidence` / `where` / `finding_zh` / `fixes_zh`。
@@ -126,31 +126,36 @@
 
 ## 5. 输出文件
 
-| decision | 文件 |
-|---|---|
-| `desk_reject` | `decision_letter_en.md`、`decision_letter_zh.md`、`desk_reject_analysis_zh.md` |
-| `return_to_author` | `decision_letter_en.md`、`decision_letter_zh.md` |
-| `send_for_review` | `send_for_review_letter_en.md`、`send_for_review_letter_zh.md` |
+所有决定只交付一份用户语言版本的编辑决定信，同时生成 Markdown 与 Word：
+
+```text
+deliverables/初筛/editor_decision.md
+deliverables/初筛/editor_decision.docx
+```
 
 渲染：
 
 ```bash
-python scripts/render_desk_decision.py 01_desk/desk_decision.json --out-dir 01_desk
+python scripts/render_desk_decision.py 01_desk/desk_decision.json \
+  --out-dir deliverables/初筛 --lang auto
 ```
 
-## 6. 分析文档结构（仅桌拒，中文）
+只有用户明确要求双语时使用 `--lang both`，文件名加 `_en`／`_zh`。
 
-`desk_reject_analysis_zh.md` 必须与决定信对应：
+## 6. 决定信内容结构
+
+决定信必须合并以下内容，不再单独生成分析或 advisory 文件：
 
 1. **结论摘要**：决定、主因、次因、置信度。
 2. **初筛依据**：技术预检、Scope 结论与最近 12 个月发文核验、学术初筛摘要。
-3. **桌拒原因逐条分析**：R1/R2 与决定信理由段顺序一致；每条写“编辑看到的证据 / 为什么构成桌拒 / 对应决定信 / 修改建议”。
+3. **桌拒原因逐条分析**：R1/R2 与决定信理由段顺序一致；每条写“编辑看到的证据 / 为什么构成桌拒 / 修改建议”。
 4. **全部立即拒稿触发点**：合并主因、次因与 `additional_triggers`，逐条列类别、证据、位置、来源与修改建议；不得省略。
 5. **修改优先级**：先主因后次因，再附加触发点，给可执行顺序。
 6. **重投/改投建议**：scope 问题优先改投；novelty 问题先补对比与增量；compliance/格式问题先修再投。
-7. **仍需人工确认**：不确定项；没有则写“无”。
+7. **真实投稿注意事项**：输入格式、可编辑源文件、highlights、cover letter、声明、作者协议等。
+8. **仍需人工确认**：不确定项；没有则写“无”。
 
-分析文档用完整中文句子，不用只列关键词；英文引文保留原文，并用中文解释。
+决定信用完整句子，不用只列关键词；英文引文保留原文，并用用户语言解释。
 
 ## 7. 护栏
 

@@ -22,12 +22,30 @@
       },
       "comments": [
         {
-          "en": "1. The motivation and novelty are not sufficiently clear. Please distinguish the proposed method from the nearest prior work.",
-          "zh": "1. 研究动机和创新性不够清晰。请说明所提方法与最近前作的区别。"
+          "text": {
+            "en": "The motivation and novelty are not sufficiently clear. Please distinguish the proposed method from the nearest prior work.",
+            "zh": "研究动机和创新性不够清晰。请说明所提方法与最近前作的区别。"
+          },
+          "discovery": {
+            "en": "I compared the contribution list in Section 1.3 with the nearest cited work in Section 2.1 and found that the same three components are described without a stated delta. I then checked the related-work table for a direct comparison; none was provided.",
+            "zh": "我对照了第 1.3 节的贡献清单与第 2.1 节引用的最近前作，发现两者描述了相同的三个模块，但没有说明增量；随后检查相关工作表，也没有找到直接对比。"
+          },
+          "severity": "major",
+          "location": {"section": "1.3", "table": "1"},
+          "confidence": 4
         },
         {
-          "en": "2. The ablation study is incomplete. Please add a component-wise ablation.",
-          "zh": "2. 消融实验不完整。请补充逐模块消融实验。"
+          "text": {
+            "en": "The ablation study is incomplete. Please add a component-wise ablation.",
+            "zh": "消融实验不完整。请补充逐模块消融实验。"
+          },
+          "discovery": {
+            "en": "I read the experimental protocol in Section 3.2, inspected Table 2 and Appendix A, and found only whole-model comparisons. No row isolates the contribution of the proposed fusion module, so the central claim cannot be attributed to that module.",
+            "zh": "我阅读了第 3.2 节的实验方案，检查了表 2 和附录 A，只找到整模型对比，没有单独隔离所提融合模块贡献的实验，因此无法把核心增益归因于该模块。"
+          },
+          "severity": "major",
+          "location": {"section": "3.2", "table": "2"},
+          "confidence": 5
         }
       ],
       "recommendation": "Major Revision",
@@ -39,8 +57,17 @@
       "summary": null,
       "comments": [
         {
-          "en": "The writing and figure quality need improvement. Please revise the notation and enlarge the figures.",
-          "zh": "写作和图件质量需要改进。请统一符号并放大图件。"
+          "text": {
+            "en": "The writing and figure quality need improvement. Please revise the notation and enlarge the figures.",
+            "zh": "写作和图件质量需要改进。请统一符号并放大图件。"
+          },
+          "discovery": {
+            "en": "I checked the notation across Sections 2–4 and found the same symbol used for two different quantities. I also inspected Figures 2 and 3 at manuscript scale and found the axis labels too small to read reliably.",
+            "zh": "我核对了第 2–4 节的符号，发现同一符号被用于两个不同物理量；同时按稿件版面检查了图 2 和图 3，坐标轴标注过小，无法可靠阅读。"
+          },
+          "severity": "minor",
+          "location": {"section": "2-4", "figure": "2,3"},
+          "confidence": 4
         }
       ],
       "recommendation": "Minor Revision",

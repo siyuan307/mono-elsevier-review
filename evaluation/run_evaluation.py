@@ -36,6 +36,18 @@ def issue_is_complete(issue):
             return False
         if countercheck.get("result") not in ("confirmed", "narrowed"):
             return False
+        discovery = issue.get("discovery_trace")
+        if not isinstance(discovery, dict):
+            return False
+        for field in ("method", "observation", "conclusion"):
+            value = discovery.get(field)
+            if not isinstance(value, str) or not value.strip():
+                return False
+        materials = discovery.get("checked_materials")
+        if not isinstance(materials, list) or not materials:
+            return False
+        if any(not isinstance(item, str) or not item.strip() for item in materials):
+            return False
     return True
 
 

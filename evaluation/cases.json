@@ -36,6 +36,12 @@
             "result": "confirmed",
             "notes": "No supplied passage resolves the missing ablation."
           },
+          "discovery_trace": {
+            "method": "cross-check",
+            "checked_materials": ["Section 3.2", "Table 2", "Appendix"],
+            "observation": "The component-wise ablation is absent from the reported results.",
+            "conclusion": "The central claim remains partially supported after checking the strongest available evidence."
+          },
           "affected_claims": ["C1"],
           "requested_action": "Provide the ablation or narrow the central claim.",
           "confidence": 4,
